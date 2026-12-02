@@ -4,24 +4,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://royaleapi.github.io https://royaleapi.com https://cdn.statsroyale.com https://www.deckshop.pro https://nexus.elixir.run; connect-src 'self'; base-uri 'self'; form-action 'self';">
     <title>Clash Royale – Guess Who?</title>
     <meta name="description"
-        content="A high-fidelity local multiplayer Guess Who game featuring all 121 Clash Royale cards. No install needed — open and play instantly.">
+        content="A high-fidelity Clash Royale Guess Who deduction game featuring 121 cards. Play Solo vs CPU or 2-Player Pass-the-Device — zero install, pure vanilla JS.">
+    <link rel="canonical" href="https://khanna-aman.github.io/guess-who-clash-royale/">
 
     <!-- Open Graph / Social sharing -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://Khanna-Aman.github.io/guess-who-clash-royale/">
+    <meta property="og:url" content="https://khanna-aman.github.io/guess-who-clash-royale/">
     <meta property="og:title" content="Clash Royale — Guess Who?">
     <meta property="og:description"
-        content="A high-fidelity local multiplayer deduction game featuring all 121 Clash Royale cards. Zero install — open and play instantly.">
-    <meta property="og:image" content="https://Khanna-Aman.github.io/guess-who-clash-royale/docs/assets/banner.png">
+        content="Deduce the hidden Clash Royale card across 121 cards and 16 filters. Play Solo vs CPU or 2-Player Pass-the-Device — zero install.">
+    <meta property="og:image" content="https://khanna-aman.github.io/guess-who-clash-royale/docs/assets/banner.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Clash Royale — Guess Who?">
     <meta name="twitter:description"
-        content="A high-fidelity local multiplayer deduction game featuring all 121 Clash Royale cards.">
-    <meta name="twitter:image" content="https://Khanna-Aman.github.io/guess-who-clash-royale/docs/assets/banner.png">
+        content="Deduce the hidden Clash Royale card across 121 cards. Play Solo vs CPU or 2-Player Pass-the-Device.">
+    <meta name="twitter:image" content="https://khanna-aman.github.io/guess-who-clash-royale/docs/assets/banner.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://royaleapi.github.io">
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
@@ -32,55 +37,48 @@
 
     <!-- ═══════ START SCREEN ═══════ -->
     <div id="startScreen" class="screen min-h-screen flex items-center justify-center p-4">
-        <div class="modal-content animate-in" style="max-width:560px;">
+        <div class="modal-content animate-in start-modal">
             <div class="mb-6">
-                <div style="font-size:3rem;margin-bottom:.5rem;">⚔️</div>
-                <h1 class="text-3xl font-black uppercase tracking-wider mb-1"
-                    style="background:linear-gradient(180deg,#fff 0%,#facc15 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">
-                    Guess Who</h1>
-                <p style="font-size:.8rem;color:#94a3b8;font-weight:700;letter-spacing:.1em;">CLASH ROYALE EDITION</p>
+                <div class="start-emblem" aria-hidden="true">⚔️</div>
+                <h1 class="start-title text-3xl font-black uppercase tracking-wider mb-1">Guess Who</h1>
+                <p class="start-subtitle">CLASH ROYALE EDITION · 121 CARDS</p>
             </div>
-            <div
-                style="background:rgba(30,41,59,.5);border-radius:.75rem;padding:1.25rem;margin-bottom:1.5rem;border:1px solid rgba(51,65,85,.5);text-align:left;">
-                <h3 style="font-size:1.1rem;font-weight:700;text-align:center;color:#38bdf8;margin-bottom:.75rem;">How
-                    to Play</h3>
-                <p style="color:#cbd5e1;margin-bottom:.5rem;font-size:.85rem;"><span
-                        style="color:#38bdf8;font-weight:700;">1.</span> Player 1 secretly picks their own card, then
-                    passes the device.</p>
-                <p style="color:#cbd5e1;margin-bottom:.5rem;font-size:.85rem;"><span
-                        style="color:#38bdf8;font-weight:700;">2.</span> Player 2 secretly picks their own card, then
-                    the game begins!</p>
-                <p style="color:#cbd5e1;margin-bottom:.5rem;font-size:.85rem;"><span
-                        style="color:#38bdf8;font-weight:700;">3.</span> Players alternate turns trying to guess the
-                    opponent's card using filters to eliminate cards. Each filter = <strong style="color:#fbbf24;">+1
-                        point</strong>.</p>
-                <p style="color:#cbd5e1;margin-bottom:.5rem;font-size:.85rem;"><span
-                        style="color:#38bdf8;font-weight:700;">4.</span> Click cards to flip/unflip them manually
-                    (free). Use <strong style="color:#fbbf24;">Undo</strong> or <strong style="color:#fbbf24;">Manual
-                        (+/−)</strong> for verbal questions.</p>
-                <p style="color:#cbd5e1;font-size:.85rem;"><span style="color:#38bdf8;font-weight:700;">5.</span> When
-                    ready, guess the card (<strong style="color:#fbbf24;">+1 point</strong> too). Lower score wins!</p>
+
+            <div id="startSoloStats" class="start-solo-stats hidden" aria-live="polite"></div>
+
+            <div class="how-to-play-box">
+                <h2 class="how-to-play-heading">How to Play</h2>
+                <p class="how-to-play-step"><span class="step-num">🤖</span> <strong>Solo vs CPU:</strong> The CPU picks a secret card and automatically answers every filter question Yes or No, flipping the ruled-out half for you.</p>
+                <p class="how-to-play-step"><span class="step-num">👥</span> <strong>2-Player Pass-the-Device:</strong> Each player secretly picks a card, then takes turns asking filters &amp; flipping cards manually.</p>
+                <p class="how-to-play-step"><span class="step-num">⚡</span> <strong>Scoring:</strong> Every filter question = <strong class="text-amber">+1</strong>, every guess = <strong class="text-amber">+1</strong>, manual card flips are free. <strong>Lower score wins!</strong></p>
             </div>
-            <button id="btnStart" class="btn-cr btn-gold" style="font-size:1.1rem;padding:.75rem 2.5rem;width:100%;">⚔️
-                Start Battle</button>
-            <p style="font-size: 0.75rem; color: #64748b; margin-top: 1rem; font-weight: 600;">💻 Optimized for laptop & big screens</p>
+
+            <div class="start-mode-actions">
+                <button id="btnStartSolo" type="button" class="btn-cr btn-gold start-mode-btn">
+                    🤖 Play Solo vs CPU
+                </button>
+                <button id="btnStartVersus" type="button" class="btn-cr btn-blue start-mode-btn">
+                    👥 2-Player Pass-the-Device
+                </button>
+            </div>
+
+            <p class="start-footnote">Shortcuts: <kbd>G</kbd> Guess · <kbd>Ctrl/⌘+Z</kbd> Undo · Zero install, 100% client-side</p>
         </div>
     </div>
 
     <!-- ═══════ CARD PICKER SCREEN ═══════ -->
     <div id="pickScreen" class="screen hidden min-h-screen p-4">
-        <div style="max-width:64rem;margin:0 auto;">
-            <div style="text-align:center;margin-bottom:1rem;" class="animate-in">
-                <div style="font-size:2rem;margin-bottom:.5rem;">🃏</div>
+        <div class="picker-shell">
+            <div class="picker-header animate-in">
+                <div class="picker-emblem" aria-hidden="true">🃏</div>
                 <h2 id="pickTitle" class="text-2xl font-black uppercase mb-1 text-blue-400">Player 1</h2>
-                <p id="pickSubtitle" style="font-size:.85rem;color:#94a3b8;">Pick the card your opponent will have to
-                    guess</p>
+                <p id="pickSubtitle" class="picker-subtitle">Pick the card your opponent will have to guess</p>
             </div>
-            <input id="pickSearch" type="text" class="picker-search mb-3" placeholder="🔍 Search cards..."
-                autocomplete="off">
+            <input id="pickSearch" type="text" class="picker-search mb-3" placeholder="🔍 Search 121 cards... (press /)"
+                autocomplete="off" aria-label="Search cards">
             <div id="pickGrid" class="picker-grid mb-4"></div>
-            <div style="text-align:center;">
-                <button id="pickConfirm" class="btn-cr btn-gold" style="font-size:.9rem;padding:.6rem 2rem;"
+            <div class="picker-footer">
+                <button id="pickConfirm" type="button" class="btn-cr btn-gold picker-confirm-btn"
                     disabled>Select a card first</button>
             </div>
         </div>
@@ -90,25 +88,22 @@
     <div id="gameScreen" class="screen hidden">
 
         <!-- Header -->
-        <header class="game-header" style="position:sticky;top:0;z-index:90;">
-            <div class="container-spaced"
-                style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding-top:.75rem;padding-bottom:.75rem;">
-                <div style="display:flex;align-items:center;gap:.75rem;">
-                    <span style="font-size:1.5rem;">⚔️</span>
-                    <h1 class="game-title" style="font-size:1.1rem;">Guess Who</h1>
+        <header class="game-header">
+            <div class="container-spaced game-header-inner">
+                <div class="game-header-brand">
+                    <span class="game-header-icon" aria-hidden="true">⚔️</span>
+                    <h1 class="game-title">Guess Who</h1>
+                    <button id="btnHeaderMenu" type="button" class="btn-header-menu" title="Return to main menu">🏠 Menu</button>
                 </div>
-                <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;">
+                <div class="game-header-score">
                     <div class="score-badge">
-                        <span id="currentPlayerLabel"
-                            style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#60a5fa;">P1
-                            Questions</span>
-                        <div style="display:flex;align-items:center;gap:.25rem;">
-                            <button id="btnScoreMinus" class="score-adjust" title="Remove 1 point"
+                        <span id="currentPlayerLabel" class="score-player-label">P1 Questions</span>
+                        <div class="score-controls">
+                            <button id="btnScoreMinus" type="button" class="score-adjust" title="Remove 1 point"
                                 aria-label="Remove 1 point">−</button>
-                            <span id="currentScore"
-                                style="font-size:1.1rem;font-weight:900;color:#fbbf24;min-width:24px;text-align:center;">0</span>
-                            <button id="btnScorePlus" class="score-adjust"
-                                title="+1 custom question — records active card count for the progression graph"
+                            <span id="currentScore" class="score-value">0</span>
+                            <button id="btnScorePlus" type="button" class="score-adjust"
+                                title="+1 custom verbal question — records active card count for the progression graph"
                                 aria-label="Add 1 point — custom question">+</button>
                         </div>
                     </div>
@@ -116,28 +111,29 @@
             </div>
         </header>
 
-        <!-- Phase Banner -->
-        <div class="container-spaced" style="padding-top:.75rem;padding-bottom:.25rem;">
+        <!-- Phase Banner + Solo Answer Banner -->
+        <div class="container-spaced phase-banner-wrap">
             <div id="phaseBanner" class="phase-banner p1">Player 1's Turn — Guess the Card!</div>
+            <div id="soloAnswerBanner" class="solo-answer-banner hidden" aria-live="polite"></div>
         </div>
 
         <!-- ═══ FILTER BAR ═══ -->
         <div class="filter-bar-wrapper">
-            <div class="container-spaced" style="padding-top:.75rem;padding-bottom:.75rem;">
+            <div class="container-spaced filter-bar-inner">
 
                 <!-- Row 1: Type & Rarity -->
                 <div class="filter-row">
                     <span class="filter-group-label">Type</span>
-                    <select id="typeFilter" class="cost-select">
+                    <select id="typeFilter" class="cost-select" aria-label="Filter by card type">
                         <option value="">🗡️ Is type…</option>
                         <option value="Troop">🗡️ Troop</option>
                         <option value="Spell">✨ Spell</option>
                         <option value="Building">🏰 Building</option>
                     </select>
 
-                    <span class="filter-sep">|</span>
+                    <span class="filter-sep" aria-hidden="true">|</span>
                     <span class="filter-group-label">Rarity</span>
-                    <select id="rarityFilter" class="cost-select">
+                    <select id="rarityFilter" class="cost-select" aria-label="Filter by rarity">
                         <option value="">⭐ Is rarity…</option>
                         <option value="Common">⬜ Common</option>
                         <option value="Rare">🟧 Rare</option>
@@ -148,9 +144,9 @@
                 </div>
 
                 <!-- Row 2: Elixir, Attack Target, Flying -->
-                <div class="filter-row" style="margin-top:.4rem;">
+                <div class="filter-row filter-row-spaced">
                     <span class="filter-group-label">Elixir</span>
-                    <select id="costFilter" class="cost-select">
+                    <select id="costFilter" class="cost-select" aria-label="Filter by elixir cost">
                         <option value="">💧 Cost…</option>
                         <optgroup label="Exact Cost">
                             <option value="eq:1">= 1</option>
@@ -187,175 +183,165 @@
                         </optgroup>
                     </select>
 
-                    <span class="filter-sep">|</span>
+                    <span class="filter-sep" aria-hidden="true">|</span>
                     <span class="filter-group-label">Attacks</span>
-                    <select id="attackFilter" class="cost-select">
+                    <select id="attackFilter" class="cost-select" aria-label="Filter by attack target">
                         <option value="">🎯 Targets…</option>
                         <option value="air-ground">🎯 Air &amp; Ground</option>
                         <option value="ground">🛡️ Ground Only</option>
                         <option value="buildings">🏰 Buildings Only</option>
-                        <option value="none">— None (Spell)</option>
+                        <option value="none">— None (Non-attacking)</option>
                     </select>
 
-                    <span class="filter-sep">|</span>
+                    <span class="filter-sep" aria-hidden="true">|</span>
                     <span class="filter-group-label">Moves</span>
-                    <select id="flyingFilter" class="cost-select">
+                    <select id="flyingFilter" class="cost-select" aria-label="Filter by flying movement">
                         <option value="">✈️ Flying?</option>
                         <option value="yes">✅ Yes — Flies</option>
                         <option value="no">❌ No — Ground unit</option>
                     </select>
                 </div>
 
-                <!-- Row 3: Special Mechanics & Role — all as Yes / No dropdowns -->
-                <div class="filter-row" style="margin-top:.4rem;">
+                <!-- Row 3: Special Mechanics & Role -->
+                <div class="filter-row filter-row-spaced">
                     <span class="filter-group-label">Evo</span>
-                    <select id="evoFilter" class="cost-select">
+                    <select id="evoFilter" class="cost-select" aria-label="Filter by Evolution">
                         <option value="">⚡ Has Evo?</option>
                         <option value="yes">✅ Yes — Has Evo</option>
                         <option value="no">❌ No — No Evo</option>
                     </select>
 
-                    <span class="filter-group-label" style="margin-left:4px;">Hero</span>
-                    <select id="heroFilter" class="cost-select">
+                    <span class="filter-group-label filter-label-pad">Hero</span>
+                    <select id="heroFilter" class="cost-select" aria-label="Filter by Hero Skin">
                         <option value="">🦸 Has Hero?</option>
                         <option value="yes">✅ Yes — Has Hero</option>
                         <option value="no">❌ No — No Hero</option>
                     </select>
 
-                    <span class="filter-sep">|</span>
+                    <span class="filter-sep" aria-hidden="true">|</span>
                     <span class="filter-group-label">Role</span>
-                    <select id="winconFilter" class="cost-select">
+                    <select id="winconFilter" class="cost-select" aria-label="Filter by Win Condition">
                         <option value="">🏰 Win-Con?</option>
                         <option value="yes">✅ Yes</option>
                         <option value="no">❌ No</option>
                     </select>
-                    <select id="swarmFilter" class="cost-select">
+                    <select id="swarmFilter" class="cost-select" aria-label="Filter by Swarm">
                         <option value="">🐝 Swarm?</option>
                         <option value="yes">✅ Yes</option>
                         <option value="no">❌ No</option>
                     </select>
-                    <select id="tankFilter" class="cost-select">
+                    <select id="tankFilter" class="cost-select" aria-label="Filter by Tank">
                         <option value="">🛡️ Tank?</option>
                         <option value="yes">✅ Yes</option>
                         <option value="no">❌ No</option>
                     </select>
-                    <select id="spawnerFilter" class="cost-select">
+                    <select id="spawnerFilter" class="cost-select" aria-label="Filter by Spawner">
                         <option value="">🥚 Spawner?</option>
                         <option value="yes">✅ Yes</option>
                         <option value="no">❌ No</option>
                     </select>
-                    <select id="airFilter" class="cost-select">
+                    <select id="airFilter" class="cost-select" aria-label="Filter by Hits Air">
                         <option value="">✈️ Can hit air?</option>
                         <option value="yes">✅ Yes</option>
                         <option value="no">❌ No</option>
                     </select>
 
-                    <span class="filter-sep">|</span>
+                    <span class="filter-sep" aria-hidden="true">|</span>
                     <div class="filter-action-group">
-                        <button id="btnUndoStep" class="filter-btn filter-btn-undo"
-                            aria-label="Undo last filter step">↩️ Step</button>
-                        <button id="btnUndoQuestion" class="filter-btn filter-btn-fullq"
+                        <button id="btnUndoStep" type="button" class="filter-btn filter-btn-undo"
+                            aria-label="Undo last step">↩️ Step</button>
+                        <button id="btnUndoQuestion" type="button" class="filter-btn filter-btn-fullq"
                             aria-label="Undo entire last question">⏪ Full&nbsp;Q</button>
-                        <button id="btnResetBoard" class="filter-btn filter-btn-reset"
+                        <button id="btnResetBoard" type="button" class="filter-btn filter-btn-reset"
                             aria-label="Reset board and score">🔄 Reset</button>
                     </div>
                 </div>
 
                 <!-- Row 4: Creature Type -->
-                <div class="filter-row" style="margin-top:.4rem;">
+                <div class="filter-row filter-row-spaced">
                     <span class="filter-group-label">Creature</span>
-                    <select id="goblinFilter" class="cost-select">
+                    <select id="goblinFilter" class="cost-select" aria-label="Filter by Goblin">
                         <option value="">👺 Goblin?</option>
                         <option value="yes">✅ Yes — Is Goblin</option>
                         <option value="no">❌ No — Not Goblin</option>
                     </select>
-                    <select id="undeadFilter" class="cost-select">
+                    <select id="undeadFilter" class="cost-select" aria-label="Filter by Undead">
                         <option value="">💀 Undead?</option>
                         <option value="yes">✅ Yes — Is Undead</option>
                         <option value="no">❌ No — Not Undead</option>
                     </select>
-                    <select id="manFilter" class="cost-select">
+                    <select id="manFilter" class="cost-select" aria-label="Filter by Male character">
                         <option value="">♂️ Male?</option>
                         <option value="yes">✅ Yes — Male character</option>
                         <option value="no">❌ No — Female / None</option>
                     </select>
-                    <select id="humanFilter" class="cost-select">
+                    <select id="humanFilter" class="cost-select" aria-label="Filter by Human">
                         <option value="">🧑 Human?</option>
                         <option value="yes">✅ Yes — Is Human</option>
                         <option value="no">❌ No — Not Human</option>
                     </select>
                 </div>
 
-                <!-- Board Controls Row: View + Sort (inside sticky filter bar) -->
-                <div class="filter-row board-controls-row"
-                    style="margin-top:.5rem;padding-top:.4rem;border-top:1px solid rgba(51,65,85,.4);">
-
-                    <!-- View Mode -->
+                <!-- Board Controls Row: View + Sort -->
+                <div class="filter-row board-controls-row">
                     <span class="filter-group-label">View</span>
-                    <button id="btnViewAll" class="view-toggle-btn view-active">🃏 All</button>
-                    <button id="btnViewActive" class="view-toggle-btn">✅ Active Only</button>
+                    <button id="btnViewAll" type="button" class="view-toggle-btn view-active">🃏 All</button>
+                    <button id="btnViewActive" type="button" class="view-toggle-btn">✅ Active Only</button>
 
-                    <span class="filter-sep">|</span>
+                    <span class="filter-sep" aria-hidden="true">|</span>
 
-                    <!-- Sort Controls -->
                     <span class="filter-group-label">⇅ Sort by</span>
-                    <select id="sortKey" class="cost-select" title="Sort cards by...">
+                    <select id="sortKey" class="cost-select" title="Sort cards by..." aria-label="Sort cards by">
                         <option value="default">Default</option>
                         <option value="name">Name A–Z</option>
                         <option value="elixir">💧 Elixir</option>
                         <option value="rarity">⭐ Rarity</option>
                         <option value="type">🗡️ Type</option>
                     </select>
-                    <button id="btnSortDir" class="filter-btn sort-dir-btn" title="Toggle ascending / descending">↑
-                        Asc</button>
+                    <button id="btnSortDir" type="button" class="filter-btn sort-dir-btn"
+                        title="Toggle ascending / descending">↑ Asc</button>
 
-                    <!-- Active card count pill — right-aligned -->
-                    <span id="activeCardCount" class="active-count-pill" style="margin-left:auto;">— active</span>
+                    <span id="activeCardCount" class="active-count-pill">— active</span>
                 </div>
 
             </div>
         </div>
 
-
         <!-- Card Board -->
-        <main class="container-spaced" style="padding-top:1rem;padding-bottom:1rem;">
+        <main class="container-spaced board-main">
             <div id="cardBoard" class="card-grid"></div>
         </main>
 
-
-        <!-- Unified Right Rail: Secret Card + Guess + Log -->
-        <div class="right-rail">
+        <!-- Unified Right Rail: Secret Card + Guess + Question Log -->
+        <aside class="right-rail" aria-label="Secret card and question log">
             <div class="secret-panel-rail">
-                <!-- Label -->
-                <span class="rail-label">Your Card</span>
+                <span id="railSecretLabel" class="rail-label">Your Card</span>
 
-                <!-- Secret Slot + Mini Hold to View -->
-                <div style="position:relative; margin-bottom:10px;">
+                <div class="secret-slot-wrap">
                     <div id="secretSlot" class="secret-slot">
                         <span class="secret-icon">?</span>
                     </div>
-                    <button id="btnHoldView" class="reveal-mini-btn" title="Hold to peek at your card">👁</button>
+                    <button id="btnHoldView" type="button" class="reveal-mini-btn"
+                        title="Hold to peek at your card" aria-label="Hold to peek at your secret card">👁</button>
                 </div>
 
-                <!-- Divider -->
-                <div style="width:80px;height:1px;background:#1e3a5f;"></div>
+                <div class="rail-divider" aria-hidden="true"></div>
 
-                <!-- Make a Guess -->
-                <button id="btnGuess" class="btn-cr btn-gold">🎯 Guess (+1)</button>
+                <button id="btnGuess" type="button" class="btn-cr btn-gold">🎯 Guess (+1)</button>
+                <button id="btnGiveUp" type="button" class="btn-giveup hidden">🏳️ Reveal Card</button>
             </div>
 
-            <!-- Question Log panel inside the rail -->
             <div class="q-log-panel">
                 <div class="q-log-panel-title">📋 Questions Asked</div>
                 <div id="questionLog" class="q-log-list"></div>
             </div>
-        </div>
+        </aside>
     </div>
 
     <!-- ═══════ PASS DEVICE SCREEN ═══════ -->
     <div id="passDeviceScreen" class="screen hidden pass-screen">
         <div class="pass-screen-inner">
-            <div class="pass-screen-icon" id="passIcon">📱</div>
+            <div class="pass-screen-icon" id="passIcon" aria-hidden="true">📱</div>
             <h1 class="pass-screen-heading">Hand the device to</h1>
             <div class="pass-screen-player" id="passPlayerName">Player 2</div>
             <p class="pass-screen-sub" id="passSub">Player 1 — look away now 👀</p>
@@ -363,42 +349,58 @@
             <div class="pass-screen-divider"></div>
 
             <p class="pass-screen-cta-label">When <span id="passReadyName">Player 2</span> has the device:</p>
-            <button id="btnPassReady" class="pass-screen-btn">
-                <span id="passReadyBtnText">▶ I'm Player 2 — Start My Turn</span>
+            <button id="btnPassReady" type="button" class="pass-screen-btn">
+                <span id="passReadyBtnText">▶ I’m Player 2 — Start My Turn</span>
             </button>
         </div>
     </div>
 
     <!-- ═══════ RESULTS SCREEN ═══════ -->
     <div id="resultsScreen" class="screen hidden min-h-screen flex items-center justify-center p-4">
-        <div class="modal-content animate-in" style="max-width:560px;">
-            <div style="font-size:3rem;margin-bottom:1rem;">⚔️</div>
-            <h2 id="resultVerdict" class="text-2xl font-black uppercase mb-6" style="color:#facc15;">Results</h2>
-            <div style="display:flex;justify-content:center;gap:2rem;margin-bottom:1.5rem;">
-                <div style="text-align:center;">
-                    <div
-                        style="font-size:.85rem;font-weight:700;color:#60a5fa;text-transform:uppercase;margin-bottom:.25rem;">
-                        Player 1</div>
-                    <div style="font-size:2.5rem;font-weight:900;color:#fff;" id="resultScoreP1">0</div>
-                    <div style="font-size:.75rem;color:#64748b;">questions</div>
+        <div class="modal-content animate-in results-modal">
+            <div class="results-emblem" aria-hidden="true">⚔️</div>
+            <h2 id="resultVerdict" class="results-verdict text-2xl font-black uppercase">Results</h2>
+
+            <!-- 2-Player Score Row -->
+            <div id="resultsScoresVersus" class="results-scores-versus">
+                <div class="results-score-col">
+                    <div class="results-player-tag p1">Player 1</div>
+                    <div class="results-score-num" id="resultScoreP1">0</div>
+                    <div class="results-score-unit">questions</div>
                 </div>
-                <div style="font-size:2rem;font-weight:900;color:#475569;align-self:center;">vs</div>
-                <div style="text-align:center;">
-                    <div
-                        style="font-size:.85rem;font-weight:700;color:#f87171;text-transform:uppercase;margin-bottom:.25rem;">
-                        Player 2</div>
-                    <div style="font-size:2.5rem;font-weight:900;color:#fff;" id="resultScoreP2">0</div>
-                    <div style="font-size:.75rem;color:#64748b;">questions</div>
+                <div class="results-vs">vs</div>
+                <div class="results-score-col">
+                    <div class="results-player-tag p2">Player 2</div>
+                    <div class="results-score-num" id="resultScoreP2">0</div>
+                    <div class="results-score-unit">questions</div>
                 </div>
             </div>
-            <p style="font-size:.75rem;color:#64748b;margin-bottom:1.25rem;">Lower score wins — fewer questions = better
-                detective!</p>
+
+            <!-- Solo Score Row -->
+            <div id="resultsScoresSolo" class="results-scores-solo hidden">
+                <div class="results-solo-metric">
+                    <div class="results-player-tag p1">Questions</div>
+                    <div class="results-score-num" id="resultScoreSolo">0</div>
+                </div>
+                <div class="results-solo-metric">
+                    <div class="results-player-tag gold">Personal Best</div>
+                    <div class="results-score-num" id="resultBestSolo">—</div>
+                </div>
+                <div class="results-solo-metric">
+                    <div class="results-player-tag green">Win Streak</div>
+                    <div class="results-score-num" id="resultStreakSolo">0</div>
+                </div>
+            </div>
+
+            <p id="resultsSubtitle" class="results-subtitle">Lower score wins — fewer questions = sharper detective!</p>
+
+            <!-- Secret Card Reveal -->
+            <div id="resultsSecretReveal" class="results-secret-reveal"></div>
 
             <!-- Progression Graph -->
             <div class="progression-graph-wrap">
                 <div class="progression-graph-title">📈 Card Elimination Progression</div>
-                <div style="font-size:.65rem;color:#64748b;text-align:center;margin-bottom:.5rem;">Active cards
-                    remaining after each question — lower = better elimination</div>
+                <div class="progression-graph-sub">Active cards remaining after each question — lower = faster deduction</div>
                 <canvas id="progressionCanvas" class="progression-canvas"></canvas>
             </div>
 
@@ -409,19 +411,17 @@
                     <thead>
                         <tr>
                             <th class="stats-label-col"></th>
-                            <th class="stats-p1-col">P1</th>
-                            <th class="stats-p2-col">P2</th>
+                            <th id="statsP1Header" class="stats-p1-col">P1</th>
+                            <th id="statsP2Header" class="stats-p2-col">P2</th>
                         </tr>
                     </thead>
-                    <tbody id="statsTableBody">
-                        <!-- filled by JS -->
-                    </tbody>
+                    <tbody id="statsTableBody"></tbody>
                 </table>
             </div>
 
-            <div style="display:flex;gap:.75rem;margin-top:1.25rem;">
-                <button id="btnPlayAgain" class="btn-cr btn-gold" style="flex:1;padding:.6rem;">🔄 Play Again</button>
-                <button id="btnBackToMenu" class="btn-cr btn-outline" style="flex:1;padding:.6rem;">🏠 Menu</button>
+            <div class="results-actions">
+                <button id="btnPlayAgain" type="button" class="btn-cr btn-gold results-action-btn">🔄 Play Again</button>
+                <button id="btnBackToMenu" type="button" class="btn-cr btn-outline results-action-btn">🏠 Menu</button>
             </div>
         </div>
     </div>
@@ -429,20 +429,14 @@
     <!-- ═══════ GUESS MODAL ═══════ -->
     <div id="guessModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="guessModalTitle">
         <div class="modal-content">
-            <h2 id="guessModalTitle"
-                style="font-size:1.25rem;font-weight:900;text-transform:uppercase;color:#fbbf24;margin-bottom:.5rem;">🎯
-                Make Your Guess!</h2>
-            <p id="guessPrompt" style="font-size:.85rem;color:#94a3b8;margin-bottom:1rem;"></p>
-            <input id="guessInput" type="text" placeholder="Type the card name..."
-                style="width:100%;background:#1e293b;border:2px solid #475569;border-radius:.5rem;padding:.75rem 1rem;color:#fff;font-family:'Outfit',sans-serif;font-weight:600;outline:none;transition:border-color .2s;margin-bottom:.5rem;"
-                autocomplete="off" aria-label="Card name guess">
-            <div id="guessSuggestions" style="max-height:10rem;overflow-y:auto;margin-bottom:1rem;text-align:left;"
-                role="listbox" aria-label="Card suggestions">
-            </div>
-            <div style="display:flex;gap:.75rem;">
-                <button id="btnGuessConfirm" class="btn-cr btn-gold" style="flex:1;padding:.6rem;">Confirm
-                    Guess</button>
-                <button id="btnGuessCancel" class="btn-cr btn-outline" style="flex:1;padding:.6rem;">Cancel</button>
+            <h2 id="guessModalTitle" class="guess-modal-title">🎯 Make Your Guess!</h2>
+            <p id="guessPrompt" class="guess-modal-prompt"></p>
+            <input id="guessInput" type="text" class="guess-input" placeholder="Type the card name..."
+                autocomplete="off" aria-label="Card name guess" aria-autocomplete="list" aria-controls="guessSuggestions">
+            <div id="guessSuggestions" class="guess-suggestions" role="listbox" aria-label="Card suggestions"></div>
+            <div class="guess-modal-actions">
+                <button id="btnGuessConfirm" type="button" class="btn-cr btn-gold guess-action-btn">Confirm Guess</button>
+                <button id="btnGuessCancel" type="button" class="btn-cr btn-outline guess-action-btn">Cancel</button>
             </div>
         </div>
     </div>

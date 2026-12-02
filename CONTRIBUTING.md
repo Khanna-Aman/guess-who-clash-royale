@@ -1,70 +1,56 @@
 # Contributing to Clash Royale – Guess Who?
 
-Thank you for your interest in improving this project! Here are the ways you can contribute and the guidelines to follow.
+This repository is maintained as a self-contained, zero-dependency static web app. If you fork it or submit a PR, follow the conventions below.
 
 ---
 
-## 🃏 Adding / Fixing Card Data
+## 🃏 Card Data Parity
 
-All card data lives in two files that must **always be kept in sync**:
+Card data spans four files that must stay strictly in sync (enforced automatically by `tests-internal/logic.test.js`):
 
 | File | Purpose |
-|------|---------|
-| `CARDS_DATA.json` | Human-readable source of truth (JSON format) |
-| `cards.js` | Runtime version (`const CARDS_DATA_JSON = [...]`) — same data, wrapped as a JS global for `file://` compatibility |
+|---|---|
+| `js/cards.js` | Runtime card array (`CARDS_DATA_JSON`) for zero-build `file://` compatibility |
+| `data/CARDS_DATA.json` | Identical JSON mirror of `js/cards.js` |
+| `js/cards-annotations.js` | Manual annotations (`hasHero`, `isGoblin`, `isUndead`, `isMan`, `isHuman`) |
+| `js/config-filters.js` | Role sets (`SWARM_CARDS`, `TANK_CARDS`, `SPAWNER_CARDS`, `WIN_CON_CARDS`) |
 
-### Card Object Schema
+### Card Schema
 
 ```js
 {
-  name:    "Knight",         // string — exact in-game name
-  rarity:  "Common",        // "Common" | "Rare" | "Epic" | "Legendary" | "Champion"
-  elixir:  3,               // number — use 0 for Mirror / variable-cost cards
-  type:    "Troop",         // "Troop" | "Spell" | "Building"
-  target:  "Ground",        // "Ground" | "Air & Ground" | "Buildings" | "None"
-  hasEvo:  true,            // boolean — true if an Evolution variant exists in-game
-  hasHero: true,            // boolean — true if a Hero Skin variant exists in-game
-  flying:  false,           // boolean — true if the card moves/hovers as an air unit
-  isGoblin: false,          // boolean
-  isUndead: false,          // boolean
-  isMan:    true,           // boolean — true if the card has a masculine character
-  isHuman:  true,           // boolean — true if the character is specifically human
+  name:    "Knight",         // Exact in-game name
+  rarity:  "Common",         // "Common" | "Rare" | "Epic" | "Legendary" | "Champion"
+  elixir:  3,                // Integer 0–10 (0 for Mirror / variable cost)
+  type:    "Troop",          // "Troop" | "Spell" | "Building"
+  target:  "Ground",         // "Ground" | "Air & Ground" | "Buildings" | "None"
+  hasEvo:  true,             // Evolution variant exists
+  hasHero: true,             // Hero Skin variant exists
+  flying:  false,            // Moves as an air unit
+  isGoblin: false,
+  isUndead: false,
+  isMan:    true,
+  isHuman:  true,
 }
 ```
 
-### Steps to Add a New Card
-
-1. Fork the repository and create a branch: `git checkout -b add/new-card-name`
-2. Add the entry to the correct elixir section in **both** `data/CARDS_DATA.json` and `js/cards.js`.
-3. Add the card's manual annotations (`hasHero`, `isGoblin`, `isUndead`, `isMan`, `isHuman`) to `js/cards-annotations.js`, and any role membership (swarm / tank / spawner) to `js/config-filters.js`.
-4. If the card's image slug differs from `name.toLowerCase().replace(/ /g, '-')`, add an entry to `SLUG_OVERRIDES` in `js/utils.js`. (If the image still fails to load, `handleCardImgError` in `js/utils.js` automatically retries a chain of alternate CDNs and slug variations — no manual list to maintain.)
-5. Open a Pull Request with a description of what you added/fixed.
-
 ---
 
-## 🐛 Reporting Bugs
+## 🧪 Testing Requirements
 
-Please open a GitHub Issue with:
+Run the full zero-dependency test suite before opening a PR:
 
-- **Steps to reproduce** the bug.
-- **Expected vs actual behavior**.
-- **Browser and OS** you're using.
-- Screenshot or screen recording if possible.
+```bash
+node --test tests-internal/*.test.js
+```
 
----
-
-## 💡 Suggesting Features
-
-Open a GitHub Issue tagged `enhancement` describing:
-
-- The problem it solves or the experience it improves.
-- A rough description of how it should work.
+All syntax checks (`node -c js/*.js`) and tests must pass for the required GitHub Actions `Test` check to go green.
 
 ---
 
 ## 📐 Code Style
 
-- Pure vanilla JS — no frameworks or dependencies.
-- Preserve the existing section-header comment style used across the `js/` files.
-- New CSS classes go into `css/styles.css` under the relevant section.
-- Try to keep new filter logic inside the `wireFilterEvents` function in `js/filters.js`.
+- Pure vanilla HTML, CSS, and ES2020 JavaScript — no frameworks or build tools.
+- Keep state mutations synchronous (`js/state.js`) and cancel pending board animations before mutating `state.board`.
+- Escape any dynamic strings inserted into `innerHTML` with `escapeHtml()`.
+- Keep responsive `@media` overrides at the bottom of `css/styles.css`.

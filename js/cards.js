@@ -119,7 +119,7 @@ const CARDS_DATA_JSON = [
     { name: "Elite Barbarians", rarity: "Common", elixir: 6, type: "Troop", target: "Ground", hasEvo: false, hasHero: false, flying: false, isGoblin: false, isUndead: false, isMan: true, isHuman: true },
     { name: "Rocket", rarity: "Rare", elixir: 6, type: "Spell", target: "Air & Ground", hasEvo: false, hasHero: false, flying: false, isGoblin: false, isUndead: false, isMan: false, isHuman: false },
     { name: "Barbarian Hut", rarity: "Rare", elixir: 6, type: "Building", target: "Ground", hasEvo: false, hasHero: false, flying: false, isGoblin: false, isUndead: false, isMan: true, isHuman: true },
-    { name: "Elixir Collector", rarity: "Rare", elixir: 6, type: "Building", target: "Ground", hasEvo: false, hasHero: false, flying: false, isGoblin: false, isUndead: false, isMan: false, isHuman: false },
+    { name: "Elixir Collector", rarity: "Rare", elixir: 6, type: "Building", target: "None", hasEvo: false, hasHero: false, flying: false, isGoblin: false, isUndead: false, isMan: false, isHuman: false },
     { name: "Giant Skeleton", rarity: "Epic", elixir: 6, type: "Troop", target: "Ground", hasEvo: false, hasHero: false, flying: false, isGoblin: false, isUndead: true, isMan: true, isHuman: false },
     { name: "Lightning", rarity: "Epic", elixir: 6, type: "Spell", target: "Air & Ground", hasEvo: false, hasHero: false, flying: false, isGoblin: false, isUndead: false, isMan: false, isHuman: false },
     { name: "Goblin Giant", rarity: "Epic", elixir: 6, type: "Troop", target: "Buildings", hasEvo: true, hasHero: false, flying: false, isGoblin: true, isUndead: false, isMan: true, isHuman: false },
