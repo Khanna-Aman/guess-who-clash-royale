@@ -1,78 +1,104 @@
 /**
  * logic.test.js
- * Simple, zero-dependency unit tests using Node.js built-in test runner.
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Zero-dependency data-integrity & cross-file parity test suite.
  * Run with: node --test tests-internal/logic.test.js
  */
 
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
 const path = require('node:path');
 
-// Mock browser globals if needed, but for logic we try to stay pure
 const { CARDS_DATA_JSON } = require('../js/cards.js');
 const { mergeCoreAndAnnotations, CARD_ANNOTATIONS } = require('../js/cards-annotations.js');
+const { SWARM_CARDS, TANK_CARDS, SPAWNER_CARDS, WIN_CON_CARDS } = require('../js/config-filters.js');
 
-test('mergeCoreAndAnnotations: merges all cards correctly', (t) => {
+const JSON_MIRROR = JSON.parse(
+    fs.readFileSync(path.join(__dirname, '..', 'data', 'CARDS_DATA.json'), 'utf8')
+);
+
+test('mergeCoreAndAnnotations: merges all 121 cards correctly', () => {
     const merged = mergeCoreAndAnnotations(CARDS_DATA_JSON, CARD_ANNOTATIONS);
-
+    assert.strictEqual(merged.length, 121, 'Expected 121 cards in curated roster');
     assert.strictEqual(merged.length, CARDS_DATA_JSON.length, 'Merged length matches core length');
 
-    // Check a specific card (e.g., Skeletons)
     const skel = merged.find(c => c.name === 'Skeletons');
     assert.ok(skel, 'Skeletons found in merged set');
     assert.strictEqual(skel.isUndead, true, 'Skeletons are undead (merged from annotations)');
     assert.strictEqual(skel.rarity, 'Common', 'Skeletons rarity is Common (from core)');
 });
 
-test('Card Data: check for missing fields after merge', (t) => {
+test('Card Data: no missing fields after merge', () => {
     const merged = mergeCoreAndAnnotations(CARDS_DATA_JSON, CARD_ANNOTATIONS);
     const requiredFields = [
         'name', 'rarity', 'elixir', 'type', 'target',
         'hasEvo', 'hasHero', 'flying', 'isGoblin',
-        'isUndead', 'isMan', 'isHuman'
+        'isUndead', 'isMan', 'isHuman',
     ];
 
     merged.forEach(card => {
         requiredFields.forEach(field => {
-            assert.ok(card.hasOwnProperty(field), `Card "${card.name}" is missing field: ${field}`);
+            assert.ok(Object.prototype.hasOwnProperty.call(card, field), `Card "${card.name}" missing field: ${field}`);
         });
     });
 });
 
-test('Card Data: no card should be named Terry (Purge check)', (t) => {
-    const merged = mergeCoreAndAnnotations(CARDS_DATA_JSON, CARD_ANNOTATIONS);
-    const terry = merged.find(c => c.name.toLowerCase().includes('terry'));
-    assert.strictEqual(terry, undefined, 'Terry should not exist in the dataset');
+test('Data parity: js/cards.js and data/CARDS_DATA.json are identical', () => {
+    assert.strictEqual(CARDS_DATA_JSON.length, JSON_MIRROR.length, 'Card count matches JSON mirror');
+    assert.deepStrictEqual(CARDS_DATA_JSON, JSON_MIRROR, 'js/cards.js and data/CARDS_DATA.json must stay 100% synced');
 });
 
-test('Logic: Elixir filter works as expected', (t) => {
-    // Basic filter simulation: Cost = 1
-    const cost1 = CARDS_DATA_JSON.filter(c => c.elixir === 1);
-    assert.ok(cost1.length > 0, 'Found cards with cost 1');
-    cost1.forEach(c => assert.strictEqual(c.elixir, 1));
+test('Data parity: annotations cover every card with zero orphans', () => {
+    const cardNames = new Set(CARDS_DATA_JSON.map(c => c.name));
+    const annNames = new Set(Object.keys(CARD_ANNOTATIONS));
+
+    const missing = [...cardNames].filter(n => !annNames.has(n));
+    const orphans = [...annNames].filter(n => !cardNames.has(n));
+
+    assert.deepStrictEqual(missing, [], `Missing annotations for: ${missing.join(', ')}`);
+    assert.deepStrictEqual(orphans, [], `Orphan annotations for: ${orphans.join(', ')}`);
 });
 
-test('Data integrity: card names are unique', (t) => {
-    const names = CARDS_DATA_JSON.map(c => c.name);
-    const dupes = names.filter((n, i) => names.indexOf(n) !== i);
-    assert.deepStrictEqual([...new Set(dupes)], [], `Duplicate card names found: ${dupes.join(', ')}`);
+test('Data parity: all role filter sets reference valid cards', () => {
+    const cardNames = new Set(CARDS_DATA_JSON.map(c => c.name));
+    for (const [label, set] of [
+        ['SWARM_CARDS', SWARM_CARDS],
+        ['TANK_CARDS', TANK_CARDS],
+        ['SPAWNER_CARDS', SPAWNER_CARDS],
+        ['WIN_CON_CARDS', WIN_CON_CARDS],
+    ]) {
+        assert.ok(set.size > 0, `${label} must be non-empty`);
+        for (const name of set) {
+            assert.ok(cardNames.has(name), `${label} contains unknown card "${name}"`);
+        }
+    }
 });
 
-test('Data integrity: field values are within valid ranges', (t) => {
+test('Card Data: card names are unique and values are within valid enums', () => {
     const RARITIES = new Set(['Common', 'Rare', 'Epic', 'Legendary', 'Champion']);
     const TYPES = new Set(['Troop', 'Spell', 'Building']);
+    const TARGETS = new Set(['Ground', 'Air & Ground', 'Buildings', 'None']);
+    const seen = new Set();
+
     CARDS_DATA_JSON.forEach(c => {
+        assert.ok(!seen.has(c.name), `Duplicate card name: "${c.name}"`);
+        seen.add(c.name);
         assert.ok(RARITIES.has(c.rarity), `"${c.name}" has invalid rarity: ${c.rarity}`);
         assert.ok(TYPES.has(c.type), `"${c.name}" has invalid type: ${c.type}`);
+        assert.ok(TARGETS.has(c.target), `"${c.name}" has invalid target: ${c.target}`);
         assert.ok(Number.isInteger(c.elixir) && c.elixir >= 0 && c.elixir <= 10, `"${c.name}" has invalid elixir: ${c.elixir}`);
     });
 });
 
-test('Data integrity: no temporary/event/seasonal cards leaked into the roster', (t) => {
-    // Event cards (Super*, Party*, Santa*, Terry, etc.) must never be in the
-    // permanent roster. Guards against a bad auto-update or manual add.
-    // Only unambiguous event prefixes — note "Golden Knight" is a permanent Champion,
-    // so "Golden " is deliberately NOT treated as an event marker here.
+test('Card Data: non-attacking cards have target "None"', () => {
+    const mirror = CARDS_DATA_JSON.find(c => c.name === 'Mirror');
+    const collector = CARDS_DATA_JSON.find(c => c.name === 'Elixir Collector');
+    assert.strictEqual(mirror.target, 'None');
+    assert.strictEqual(collector.target, 'None');
+});
+
+test('Data integrity: no temporary/event/seasonal cards leaked into roster', () => {
     const EVENT_PREFIXES = ['Super ', 'Party ', 'Santa '];
     const EVENT_BLOCKLIST = new Set(['Terry', 'Raging Prince', 'Baby Shark']);
     CARDS_DATA_JSON.forEach(c => {
@@ -81,10 +107,7 @@ test('Data integrity: no temporary/event/seasonal cards leaked into the roster',
     });
 });
 
-test('Data integrity: known recent permanent cards are present (regression guard)', (t) => {
-    // These are permanent cards absent from the (frozen) upstream data source,
-    // so they can only be maintained manually. Lock them in so a future data
-    // regen cannot silently drop them.
+test('Data integrity: known modern permanent cards are present (regression guard)', () => {
     const MUST_EXIST = [
         'Little Prince', 'Goblinstein', 'Boss Bandit', 'Spirit Empress', 'Vines',
         'Void', 'Rune Giant', 'Goblin Machine', 'Goblin Demolisher', 'Berserker',

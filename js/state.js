@@ -1,8 +1,11 @@
 /**
  * state.js
  * ─────────────────────────────────────────────────────────────────────────────
- * Core game state management, undo/redo history, and scoring logic.
+ * Core game state management, Solo & 2-Player lifecycles, race-free undo/reset
+ * history, and unified scoring logic.
  */
+
+'use strict';
 
 let CARDS = [];
 
@@ -15,30 +18,45 @@ const GamePhase = {
     RESULTS: 'results',
 };
 
-let state = {
-    phase: GamePhase.START,
-    board: [],
-    secretP1: null,
-    secretP2: null,
-    scoreP1: 0,
-    scoreP2: 0,
-    history: [],
-    sortKey: 'default',
-    sortDir: 'asc',
-    viewMode: 'all',
-    progressionP1: [],
-    progressionP2: [],
-    currentPlayer: 1,
-    questionLog: [],
+const GameMode = {
+    SOLO: 'solo',
+    VERSUS: 'versus',
 };
 
-/** Reset all game state to a fresh match (no full page reload needed). */
-function newGame() {
-    state = {
+let pendingAnimTimers = [];
+
+function clearBoardAnimTimers() {
+    pendingAnimTimers.forEach(id => clearTimeout(id));
+    pendingAnimTimers = [];
+}
+
+function scheduleBoardAnim(fn, delay) {
+    let id;
+    id = setTimeout(() => {
+        if (id !== undefined) {
+            pendingAnimTimers = pendingAnimTimers.filter(t => t !== id);
+        }
+        fn();
+    }, delay);
+    pendingAnimTimers.push(id);
+    return id;
+}
+
+/** Synchronize every card's DOM flip state immediately with `state.board`. */
+function syncBoardDomFromState() {
+    for (let i = 0; i < state.board.length; i++) {
+        setCardFlipped(document.getElementById(`card-${i}`), !state.board[i]);
+    }
+}
+
+function createInitialState() {
+    return {
+        mode: GameMode.VERSUS,
         phase: GamePhase.START,
         board: [],
         secretP1: null,
         secretP2: null,
+        secretCPU: null,
         scoreP1: 0,
         scoreP2: 0,
         history: [],
@@ -49,10 +67,29 @@ function newGame() {
         progressionP2: [],
         currentPlayer: 1,
         questionLog: [],
+        lastAnswer: null,
+        soloGaveUp: false,
+        soloRecord: null,
     };
 }
 
+let state = createInitialState();
+
+/** Reset all game state to a fresh match (no full page reload needed). */
+function newGame(mode = GameMode.VERSUS) {
+    clearBoardAnimTimers();
+    state = createInitialState();
+    state.mode = mode;
+}
+
+/** Return the secret card that `player` is currently trying to deduce. */
+function getTargetSecret(player = state.currentPlayer) {
+    if (state.mode === GameMode.SOLO) return state.secretCPU;
+    return player === 1 ? state.secretP2 : state.secretP1;
+}
+
 function setPhase(phase) {
+    clearBoardAnimTimers();
     state.phase = phase;
     switch (phase) {
         case GamePhase.PICK_P1: showPickScreen(1); break;
@@ -64,20 +101,47 @@ function setPhase(phase) {
     }
 }
 
+/**
+ * Start a Solo vs CPU round immediately: CPU picks a random hidden card from
+ * the full roster and auto-answers every filter question.
+ */
+function startSoloGame(randomFn = Math.random) {
+    if (!CARDS.length) return null;
+    newGame(GameMode.SOLO);
+    const idx = Math.floor(randomFn() * CARDS.length) % CARDS.length;
+    state.secretCPU = CARDS[idx];
+    state.phase = GamePhase.GUESS_P1;
+    startGuessingPhase(1);
+    return state.secretCPU;
+}
+
 function startGuessingPhase(player) {
+    clearBoardAnimTimers();
     state.currentPlayer = player;
     state.board = new Array(CARDS.length).fill(true);
     state.history = [];
     state.questionLog = [];
+    state.lastAnswer = null;
+    state.sortKey = 'default';
+    state.sortDir = 'asc';
+    state.viewMode = 'all';
 
     // Reset scores for this player's run
-    if (player === 1) { state.scoreP1 = 0; state.progressionP1 = []; }
-    else { state.scoreP2 = 0; state.progressionP2 = []; }
+    if (player === 1) {
+        state.scoreP1 = 0;
+        state.progressionP1 = [];
+    } else {
+        state.scoreP2 = 0;
+        state.progressionP2 = [];
+    }
 
     showScreen('gameScreen');
     renderBoard();
+    renderQuestionLog();
     wireFilterEvents(player);
     wireBoardControls();
+    if (typeof syncBoardControlUI === 'function') syncBoardControlUI();
+    if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
     updateScoreUI(player);
 }
 
@@ -88,110 +152,198 @@ function adjustScore(player, delta) {
 }
 
 function resetBoard() {
+    clearBoardAnimTimers();
+    syncBoardDomFromState();
+
     const player = state.currentPlayer;
-    let delay = 0;
-    CARDS.forEach((_, i) => {
+    const toRestore = [];
+    for (let i = 0; i < CARDS.length; i++) {
         if (!state.board[i]) {
-            delay += 10;
-            setTimeout(() => {
-                state.board[i] = true;
-                setCardFlipped(document.getElementById(`card-${i}`), false);
-            }, delay);
+            state.board[i] = true; // Mutate state synchronously (race-free)
+            toRestore.push(i);
         }
+    }
+
+    const MAX_STAGGER = 320;
+    const step = toRestore.length ? Math.min(10, MAX_STAGGER / toRestore.length) : 0;
+    toRestore.forEach((idx, k) => {
+        scheduleBoardAnim(() => {
+            setCardFlipped(document.getElementById(`card-${idx}`), false);
+        }, (k + 1) * step);
     });
+
     state.history = [];
-    if (player === 1) { state.scoreP1 = 0; state.progressionP1 = []; }
-    else { state.scoreP2 = 0; state.progressionP2 = []; }
+    state.lastAnswer = null;
+    if (player === 1) {
+        state.scoreP1 = 0;
+        state.progressionP1 = [];
+    } else {
+        state.scoreP2 = 0;
+        state.progressionP2 = [];
+    }
     state.questionLog = [];
     renderQuestionLog();
+    if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
     updateScoreUI(player);
-    setTimeout(() => updateActiveCount(), delay + 20);
+    updateActiveCount();
 }
 
-function undoLast(player) {
-    if (state.history.length === 0) return;
+function undoLast(player = state.currentPlayer) {
+    if (state.history.length === 0) return false;
+    clearBoardAnimTimers();
+    syncBoardDomFromState();
+
     const action = state.history.pop();
+    const prog = player === 1 ? state.progressionP1 : state.progressionP2;
 
     if (action.type === 'filter') {
-        let delay = 0;
+        // Mutate state synchronously first so rapid consecutive undos stay exact
         action.indices.forEach((idx, j) => {
-            delay += 12;
-            setTimeout(() => {
-                state.board[idx] = action.prevStates[j];
-                setCardFlipped(document.getElementById(`card-${idx}`), !action.prevStates[j]);
-            }, delay);
+            state.board[idx] = action.prevStates[j];
+        });
+        const MAX_STAGGER = 260;
+        const step = action.indices.length ? Math.min(12, MAX_STAGGER / action.indices.length) : 0;
+        action.indices.forEach((idx, j) => {
+            const targetFlipped = !action.prevStates[j];
+            scheduleBoardAnim(() => {
+                setCardFlipped(document.getElementById(`card-${idx}`), targetFlipped);
+            }, (j + 1) * step);
         });
         adjustScore(player, -1);
-        const prog = player === 1 ? state.progressionP1 : state.progressionP2;
         prog.pop();
         state.questionLog.pop();
+        state.lastAnswer = state.questionLog.length ? (state.questionLog[state.questionLog.length - 1].soloMeta || null) : null;
         renderQuestionLog();
-        setTimeout(() => updateActiveCount(), action.indices.length * 12 + 20);
-    } else if (action.type === 'manual') {
-        adjustScore(player, -1);
-        const prog = player === 1 ? state.progressionP1 : state.progressionP2;
-        prog.pop();
-        state.questionLog.pop();
-        renderQuestionLog();
-        let delay = 0;
-        (action.flips || []).forEach(flipAction => {
-            delay += 12;
-            setTimeout(() => {
-                state.board[flipAction.index] = flipAction.prevState;
-                setCardFlipped(document.getElementById(`card-${flipAction.index}`), !flipAction.prevState);
-            }, delay);
+        if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
+        updateActiveCount();
+        return true;
+    }
+
+    if (action.type === 'manual') {
+        const flips = action.flips || [];
+        flips.forEach(f => { state.board[f.index] = f.prevState; });
+        flips.forEach((f, j) => {
+            scheduleBoardAnim(() => {
+                setCardFlipped(document.getElementById(`card-${f.index}`), !f.prevState);
+            }, (j + 1) * 12);
         });
-        setTimeout(() => updateActiveCount(), delay + 20);
-    } else if (action.type === 'flip') {
+        adjustScore(player, -1);
+        prog.pop();
+        state.questionLog.pop();
+        state.lastAnswer = state.questionLog.length ? (state.questionLog[state.questionLog.length - 1].soloMeta || null) : null;
+        renderQuestionLog();
+        if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
+        updateActiveCount();
+        return true;
+    }
+
+    if (action.type === 'flip') {
         state.board[action.index] = action.prevState;
         setCardFlipped(document.getElementById(`card-${action.index}`), !action.prevState);
         updateActiveCount();
+        return true;
     }
+
+    return false;
 }
 
-function undoFullQuestion(player) {
-    if (state.history.length === 0) return;
-    let delay = 0;
+function undoFullQuestion(player = state.currentPlayer) {
+    if (state.history.length === 0) return false;
+    clearBoardAnimTimers();
+    syncBoardDomFromState();
+
+    const restoredFlips = [];
     while (state.history.length && state.history[state.history.length - 1].type === 'flip') {
         const f = state.history.pop();
-        delay += 12;
-        setTimeout((d => () => {
-            state.board[d.index] = d.prevState;
-            setCardFlipped(document.getElementById(`card-${d.index}`), !d.prevState);
-        })(f), delay);
+        state.board[f.index] = f.prevState;
+        restoredFlips.push({ index: f.index, prevState: f.prevState });
     }
-    if (state.history.length === 0) {
-        setTimeout(() => updateActiveCount(), delay + 20);
-        return;
+
+    const prog = player === 1 ? state.progressionP1 : state.progressionP2;
+    let action = null;
+    if (state.history.length > 0) {
+        action = state.history.pop();
+        if (action.type === 'filter') {
+            action.indices.forEach((idx, j) => {
+                state.board[idx] = action.prevStates[j];
+                restoredFlips.push({ index: idx, prevState: action.prevStates[j] });
+            });
+            adjustScore(player, -1);
+            prog.pop();
+            state.questionLog.pop();
+        } else if (action.type === 'manual') {
+            (action.flips || []).forEach(f => {
+                state.board[f.index] = f.prevState;
+                restoredFlips.push({ index: f.index, prevState: f.prevState });
+            });
+            adjustScore(player, -1);
+            prog.pop();
+            state.questionLog.pop();
+        }
     }
-    const action = state.history.pop();
-    if (action.type === 'filter') {
-        action.indices.forEach((idx, j) => {
-            delay += 12;
-            setTimeout(((i, ps) => () => {
-                state.board[i] = ps;
-                setCardFlipped(document.getElementById(`card-${i}`), !ps);
-            })(idx, action.prevStates[j]), delay);
-        });
-        adjustScore(player, -1);
-        const prog = player === 1 ? state.progressionP1 : state.progressionP2;
-        prog.pop();
-        state.questionLog.pop();
-        renderQuestionLog();
-        setTimeout(() => updateActiveCount(), delay + action.indices.length * 12 + 20);
-    } else if (action.type === 'manual') {
-        adjustScore(player, -1);
-        const prog = player === 1 ? state.progressionP1 : state.progressionP2;
-        prog.pop();
-        state.questionLog.pop();
-        renderQuestionLog();
-        (action.flips || []).forEach(flipAction => {
-            delay += 12;
-            setTimeout(((i, ps) => () => {
-                state.board[i] = ps;
-                setCardFlipped(document.getElementById(`card-${i}`), !ps);
-            })(flipAction.index, flipAction.prevState), delay);
-        });
-        setTimeout(() => updateActiveCount(), delay + 20);
+
+    const MAX_STAGGER = 280;
+    const step = restoredFlips.length ? Math.min(12, MAX_STAGGER / restoredFlips.length) : 0;
+    restoredFlips.forEach((f, j) => {
+        scheduleBoardAnim(() => {
+            setCardFlipped(document.getElementById(`card-${f.index}`), !state.board[f.index]);
+        }, (j + 1) * step);
+    });
+
+    state.lastAnswer = state.questionLog.length ? (state.questionLog[state.questionLog.length - 1].soloMeta || null) : null;
+    renderQuestionLog();
+    if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
+    updateActiveCount();
+    return Boolean(action || restoredFlips.length);
+}
+
+/**
+ * Evaluate a card guess. Every guess (correct or wrong) costs +1 point,
+ * matching the displayed rules and progression timeline.
+ */
+function recordGuess(player, guessName) {
+    const target = getTargetSecret(player);
+    if (!target) return { correct: false, targetCard: null, score: 0 };
+
+    const normalized = String(guessName || '').trim().toLowerCase();
+    const matchedCard = CARDS.find(c => c.name.toLowerCase() === normalized);
+    const displayName = matchedCard ? matchedCard.name : String(guessName || '').trim();
+    const correct = normalized === target.name.toLowerCase();
+
+    adjustScore(player, 1);
+    const active = state.board.filter(Boolean).length;
+    const prog = player === 1 ? state.progressionP1 : state.progressionP2;
+    prog.push(correct ? 1 : active);
+
+    state.history.push({ type: 'manual', flips: [] });
+    state.questionLog.push({
+        label: correct ? `🎯 Guess: ${displayName} ✓` : `🎯 Guess: ${displayName} ✗`,
+        eliminated: 0,
+        activeAfter: correct ? 1 : active,
+        isManual: true,
+        isGuessHit: correct,
+        isGuessMiss: !correct,
+    });
+
+    if (correct && state.mode === GameMode.SOLO && typeof saveSoloResult === 'function') {
+        state.soloGaveUp = false;
+        state.soloRecord = saveSoloResult(state.scoreP1, target.name, true);
     }
+
+    renderQuestionLog();
+    return {
+        correct,
+        targetCard: target,
+        score: player === 1 ? state.scoreP1 : state.scoreP2,
+    };
+}
+
+/** Reveal the hidden card and end the current Solo run cleanly. */
+function giveUpSolo() {
+    if (state.mode !== GameMode.SOLO || !state.secretCPU) return;
+    state.soloGaveUp = true;
+    if (typeof saveSoloResult === 'function') {
+        state.soloRecord = saveSoloResult(state.scoreP1, state.secretCPU.name, false);
+    }
+    setPhase(GamePhase.RESULTS);
 }
