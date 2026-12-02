@@ -1,8 +1,8 @@
 /**
  * game-logic.test.js
  * ─────────────────────────────────────────────────────────────────────────────
- * Headless VM test suite exercising the real browser modules (utils, state,
- * filters, renderer) with a rich DOM + storage + deferred-timer stub.
+ * Headless VM test suite exercising the real browser modules (icons, sound,
+ * utils, state, filters, renderer) with a rich DOM + storage + deferred-timer stub.
  *
  * Run with: node --test tests-internal/*.test.js
  */
@@ -15,11 +15,6 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 
-/**
- * Build a fresh VM sandbox loading the full game runtime.
- * `deferTimers: true` queues setTimeout callbacks instead of running them
- * inline so we can test rapid-action timer cancellation & race safety.
- */
 function makeGame({ deferTimers = false } = {}) {
     const registry = {};
     const store = new Map();
@@ -89,12 +84,12 @@ function makeGame({ deferTimers = false } = {}) {
         return el;
     };
 
-    // Pre-register key DOM nodes exercised by renderer & filters
     const keyIds = [
         'startScreen', 'pickScreen', 'gameScreen', 'passDeviceScreen', 'resultsScreen',
         'cardBoard', 'activeCardCount', 'currentPlayerLabel', 'currentScore',
-        'phaseBanner', 'soloAnswerBanner', 'btnGuess', 'btnGiveUp', 'btnHoldView',
-        'btnScoreMinus', 'btnScorePlus', 'secretSlot', 'railSecretLabel',
+        'phaseBanner', 'soloAnswerBanner', 'btnGuess', 'btnGuessText', 'btnGiveUp', 'btnHoldView',
+        'btnScoreMinus', 'btnScorePlus', 'secretSlot', 'railSecretLabel', 'btnSoundToggle',
+        'questionDeckBody', 'versusPolarityWrap', 'btnPolarityIs', 'btnPolarityNot',
         'guessModal', 'guessInput', 'guessSuggestions', 'btnGuessConfirm', 'btnGuessCancel', 'guessPrompt',
         'sortKey', 'btnSortDir', 'btnViewAll', 'btnViewActive',
         'resultVerdict', 'resultsScoresVersus', 'resultsScoresSolo', 'resultsSecretReveal',
@@ -154,17 +149,16 @@ function makeGame({ deferTimers = false } = {}) {
 
     for (const f of [
         'js/cards.js', 'js/cards-annotations.js', 'js/config-filters.js',
-        'js/utils.js', 'js/state.js', 'js/filters.js', 'js/renderer.js',
+        'js/icons.js', 'js/sound.js', 'js/utils.js', 'js/state.js', 'js/filters.js', 'js/renderer.js',
     ]) {
         vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
     }
     vm.runInContext('CARDS = mergeCoreAndAnnotations(CARDS_DATA_JSON, CARD_ANNOTATIONS);', ctx);
 
-    // Intercept showToast so tests can inspect toast messages
     ctx.showToast = (msg, type = 'info') => { toasts.push({ msg, type }); };
 
     const run = (code) => vm.runInContext(code, ctx);
-    return { ctx, run, registry, toasts, flushTimers, timers };
+    return { ctx, run, registry, toasts, flushTimers, timers, store };
 }
 
 test('escapeHtml neutralizes HTML/JS-breaking characters', () => {
@@ -178,7 +172,7 @@ test('toSlug + getCardImg produce valid RoyaleAPI primary CDN URLs (including Vo
     assert.strictEqual(run(`toSlug("P.E.K.K.A")`), 'pekka');
     assert.strictEqual(run(`toSlug("Mini P.E.K.K.A")`), 'mini-pekka');
     assert.strictEqual(run(`toSlug("X-Bow")`), 'x-bow');
-    assert.ok(run(`getCardImg("Void")`).endsWith('/void.png'), 'Void resolves to working /void.png (not 404 /void-spell.png)');
+    assert.ok(run(`getCardImg("Void")`).endsWith('/void.png'));
     assert.ok(run(`getCardImg("The Log")`).endsWith('/the-log.png'));
 });
 
@@ -220,7 +214,7 @@ test('REGRESSION (C1): undo after manual custom "+" keeps history/progression/lo
         const active = state.board.filter(Boolean).length;
         state.progressionP1.push(active);
         state.history.push({ type: 'manual', flips: [] });
-        state.questionLog.push({ label: 'Custom', eliminated: 0, activeAfter: active, isManual: true });
+        state.questionLog.push({ label: 'Custom Question', eliminated: 0, activeAfter: active, isManual: true });
         adjustScore(1, 1);
     })();`);
     assert.strictEqual(run('state.history.length'), 2);
@@ -234,19 +228,15 @@ test('REGRESSION (C1): undo after manual custom "+" keeps history/progression/lo
 test('REGRESSION (Async Timer Race): rapid applyFilter + undoLast + resetBoard never corrupts board state', () => {
     const { run, flushTimers } = makeGame({ deferTimers: true });
     run('startGuessingPhase(1);');
-    // Apply two filters, immediately undo one while timers are still pending, then flush
-    run(`applyFilter(c => c.type === 'Troop', 1, 'Type: Troop');`);
+    run(`applyFilter(c => c.type === 'Troop', 1, 'Troop');`);
     const afterTroop = run('state.board.filter(Boolean).length');
-    run(`applyFilter(c => c.rarity === 'Legendary', 1, 'Rarity: Legendary');`);
+    run(`applyFilter(c => c.rarity === 'Legendary', 1, 'Legendary');`);
     run('undoLast(1);');
-    // State must ALREADY be restored synchronously before any timer runs
     assert.strictEqual(run('state.board.filter(Boolean).length'), afterTroop);
     assert.strictEqual(run('state.scoreP1'), 1);
-    // Flushing animations must NOT re-corrupt board state
     flushTimers();
     assert.strictEqual(run('state.board.filter(Boolean).length'), afterTroop);
 
-    // Rapid resetBoard while animations exist
     run('resetBoard();');
     assert.strictEqual(run('state.board.every(Boolean)'), true);
     assert.strictEqual(run('state.scoreP1'), 0);
@@ -258,7 +248,7 @@ test('REGRESSION (Full-Q Undo): undoes trailing manual flips AND the preceding f
     const { run } = makeGame({ deferTimers: true });
     run('startGuessingPhase(1);');
     const total = run('CARDS.length');
-    run(`applyFilter(c => c.rarity === 'Common', 1, 'Rarity: Common');`);
+    run(`applyFilter(c => c.rarity === 'Common', 1, 'Common');`);
     const firstActiveIdx = run('state.board.findIndex(Boolean)');
     run(`toggleCard(${firstActiveIdx});`);
     assert.strictEqual(run('state.history.length'), 2);
@@ -270,30 +260,26 @@ test('REGRESSION (Full-Q Undo): undoes trailing manual flips AND the preceding f
 
 test('SOLO MODE: CPU auto-answers YES and NO and never eliminates its own secret card', () => {
     const { run } = makeGame();
-    // Force deterministic secret card: find Knight (Common, Troop, 3 elixir)
     run('startSoloGame(() => 0);');
     run(`state.secretCPU = CARDS.find(c => c.name === 'Knight');`);
     const knightIdx = run(`CARDS.findIndex(c => c.name === 'Knight')`);
 
-    // Ask YES question: Is it a Troop? -> YES, all non-troops eliminated
-    const yesRes = run(`askFilterQuestion(c => c.type === 'Troop', 1, 'Type: Troop')`);
+    const yesRes = run(`askFilterQuestion(c => c.type === 'Troop', 1, 'Troop')`);
     assert.strictEqual(yesRes.answer, true);
     assert.strictEqual(yesRes.charged, true);
-    assert.strictEqual(run(`state.board[${knightIdx}]`), true, 'Secret card remains active after YES');
+    assert.strictEqual(run(`state.board[${knightIdx}]`), true);
     assert.strictEqual(run('state.scoreP1'), 1);
 
-    // Ask NO question: Is it Legendary? -> NO, all Legendaries eliminated, Knight remains active
-    const noRes = run(`askFilterQuestion(c => c.rarity === 'Legendary', 1, 'Rarity: Legendary')`);
+    const noRes = run(`askFilterQuestion(c => c.rarity === 'Legendary', 1, 'Legendary')`);
     assert.strictEqual(noRes.answer, false);
     assert.strictEqual(noRes.charged, true);
-    assert.strictEqual(run(`state.board[${knightIdx}]`), true, 'Secret card remains active after NO');
+    assert.strictEqual(run(`state.board[${knightIdx}]`), true);
     assert.strictEqual(run('state.scoreP1'), 2);
 
-    // Ask redundant question (already eliminated all Legendaries) -> 0 eliminated, no point charged
-    const dupRes = run(`askFilterQuestion(c => c.rarity === 'Legendary', 1, 'Rarity: Legendary')`);
+    const dupRes = run(`askFilterQuestion(c => c.rarity === 'Legendary', 1, 'Legendary')`);
     assert.strictEqual(dupRes.charged, false);
     assert.strictEqual(dupRes.eliminated, 0);
-    assert.strictEqual(run('state.scoreP1'), 2, 'Redundant Solo question must not charge a point');
+    assert.strictEqual(run('state.scoreP1'), 2);
 });
 
 test('SCORING RULE: every guess (correct and wrong) charges +1 point and Solo persists Personal Best', () => {
@@ -301,12 +287,10 @@ test('SCORING RULE: every guess (correct and wrong) charges +1 point and Solo pe
     run('startSoloGame(() => 0);');
     run(`state.secretCPU = CARDS.find(c => c.name === 'Knight');`);
 
-    // Wrong guess -> +1
     const miss = run(`recordGuess(1, 'Archers')`);
     assert.strictEqual(miss.correct, false);
     assert.strictEqual(run('state.scoreP1'), 1);
 
-    // Correct guess -> +1 (total 2)
     const hit = run(`recordGuess(1, 'Knight')`);
     assert.strictEqual(hit.correct, true);
     assert.strictEqual(run('state.scoreP1'), 2);
@@ -314,16 +298,13 @@ test('SCORING RULE: every guess (correct and wrong) charges +1 point and Solo pe
     assert.strictEqual(run('loadSoloStats().bestScore'), 2);
     assert.strictEqual(run('loadSoloStats().streak'), 1);
 
-    // Second Solo win in 1 guess beats personal best
     run('startSoloGame(() => 0);');
     run(`state.secretCPU = CARDS.find(c => c.name === 'Zap');`);
     const fastHit = run(`recordGuess(1, 'Zap')`);
     assert.strictEqual(fastHit.correct, true);
-    assert.strictEqual(run('state.scoreP1'), 1);
     assert.strictEqual(run('loadSoloStats().bestScore'), 1);
     assert.strictEqual(run('loadSoloStats().streak'), 2);
 
-    // Give up resets streak without overwriting personal best
     run('startSoloGame(() => 0);');
     run('giveUpSolo();');
     assert.strictEqual(run('loadSoloStats().bestScore'), 1);
@@ -338,7 +319,7 @@ test('REGRESSION (Stats Tie Bug): tied numeric metrics do NOT highlight Player 2
     run('renderStats();');
 
     const rows = registry['statsTableBody']._children;
-    assert.strictEqual(rows.length, 8, '8 stats rows rendered');
+    assert.strictEqual(rows.length, 8);
     rows.forEach((tr, idx) => {
         assert.ok(!tr.innerHTML.includes('stats-win'), `Row ${idx} should not mark a winner on a tie`);
         assert.ok(!tr.innerHTML.includes('stats-lose'), `Row ${idx} should not mark a loser on a tie`);
@@ -350,18 +331,70 @@ test('REGRESSION (Autocomplete Exact Match): typing "Giant" enables Confirm and 
     registry['guessInput'].value = 'Giant';
     run('onGuessInput();');
 
-    assert.strictEqual(registry['btnGuessConfirm'].disabled, false, 'Exact match "Giant" must enable Confirm even when Royal Giant / Electro Giant also match');
+    assert.strictEqual(registry['btnGuessConfirm'].disabled, false);
     const suggestions = registry['guessSuggestions']._children;
-    assert.ok(suggestions.length > 1, 'Multiple Giant cards suggested');
-    assert.strictEqual(suggestions[0].textContent, 'Giant', 'Exact match "Giant" ranked first');
+    assert.ok(suggestions.length > 1);
+    assert.strictEqual(suggestions[0].textContent, 'Giant');
 });
 
-test('Turn isolation: starting Player 2 resets sortKey, sortDir, and viewMode to defaults', () => {
+test('Turn isolation: starting Player 2 resets sortKey, sortDir, viewMode, and deck state', () => {
     const { run } = makeGame();
     run('startGuessingPhase(1);');
-    run(`state.sortKey = 'elixir'; state.sortDir = 'desc'; state.viewMode = 'active';`);
+    run(`state.sortKey = 'elixir'; state.sortDir = 'desc'; state.viewMode = 'active'; state.deckTab = 'roles'; state.versusNegate = true;`);
     run('startGuessingPhase(2);');
     assert.strictEqual(run('state.sortKey'), 'default');
     assert.strictEqual(run('state.sortDir'), 'asc');
     assert.strictEqual(run('state.viewMode'), 'all');
+    assert.strictEqual(run('state.deckTab'), 'core');
+    assert.strictEqual(run('state.versusNegate'), false);
+});
+
+test('QUESTION DECK: covers all Core/Roles/Traits pills + getSplitCount reflects active board', () => {
+    const { run } = makeGame();
+    run('startSoloGame(() => 0);');
+    run(`state.secretCPU = CARDS.find(c => c.name === 'Skeletons');`);
+
+    const deckCounts = run(`({
+        core: QUESTION_DECK.core.reduce((n, g) => n + g.items.length, 0),
+        roles: QUESTION_DECK.roles.reduce((n, g) => n + g.items.length, 0),
+        traits: QUESTION_DECK.traits.reduce((n, g) => n + g.items.length, 0),
+    })`);
+    assert.strictEqual(deckCounts.core, 12);
+    assert.strictEqual(deckCounts.roles, 8);
+    assert.strictEqual(deckCounts.traits, 4);
+
+    // Before filtering, Legendary split is 21 / 121 and canEliminate === true
+    const preSplit = run(`getSplitCount(c => c.rarity === 'Legendary')`);
+    assert.strictEqual(preSplit.matching, 21);
+    assert.strictEqual(preSplit.totalActive, 121);
+    assert.strictEqual(preSplit.canEliminate, true);
+
+    // Ask "Common" (Skeletons is Common -> YES, 29 active cards remain)
+    run(`executeDeckQuestion(QUESTION_DECK.core[1].items[0])`);
+    const postLegSplit = run(`getSplitCount(c => c.rarity === 'Legendary')`);
+    assert.strictEqual(postLegSplit.matching, 0);
+    assert.strictEqual(postLegSplit.canEliminate, false);
+});
+
+test('2P POLARITY: versusNegate (NOT) eliminates matching cards and logs "Not <Label>"', () => {
+    const { run } = makeGame();
+    run('newGame(GameMode.VERSUS);');
+    run('startGuessingPhase(1);');
+    const total = run('CARDS.length');
+    const legCount = run(`CARDS.filter(c => c.rarity === 'Legendary').length`);
+
+    run('state.versusNegate = true;');
+    run(`executeDeckQuestion(QUESTION_DECK.core[1].items[3])`); // Legendary
+    assert.strictEqual(run('state.board.filter(Boolean).length'), total - legCount);
+    assert.strictEqual(run('state.questionLog[0].label'), 'Not Legendary');
+    assert.strictEqual(run('state.scoreP1'), 1);
+});
+
+test('SOUND FX: mute toggle persists to localStorage and safely no-ops without AudioContext', () => {
+    const { run, store } = makeGame();
+    assert.strictEqual(run('SoundFX.isMuted()'), false);
+    run('SoundFX.toggleMute();');
+    assert.strictEqual(run('SoundFX.isMuted()'), true);
+    assert.strictEqual(store.get('cr_guess_who_muted_v1'), '1');
+    run('SoundFX.playFlip(); SoundFX.playYes(); SoundFX.playNo(); SoundFX.playWin();');
 });

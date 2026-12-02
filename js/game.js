@@ -1,11 +1,20 @@
 /**
  * game.js
  * ─────────────────────────────────────────────────────────────────────────────
- * Orchestrator: Initializes card data, wires mode launchers, header navigation,
- * verbal score controls, and global keyboard shortcuts.
+ * Orchestrator: Initializes card data, wires mode launchers, sound toggle,
+ * header navigation, verbal score controls, and global keyboard shortcuts.
  */
 
 'use strict';
+
+function syncSoundButtonUI() {
+    const btn = document.getElementById('btnSoundToggle');
+    if (!btn || typeof SoundFX === 'undefined' || typeof icon !== 'function') return;
+    const muted = SoundFX.isMuted();
+    btn.innerHTML = muted ? icon('soundOff') : icon('soundOn');
+    btn.setAttribute('aria-pressed', String(!muted));
+    btn.title = muted ? 'Unmute sound effects' : 'Mute sound effects';
+}
 
 function init() {
     // 1. Merge core card data with annotations
@@ -13,9 +22,19 @@ function init() {
 
     // 2. Initial UI state
     renderStartStats();
+    syncSoundButtonUI();
     showScreen('startScreen');
 
-    // 3. Mode launchers
+    // 3. Sound toggle
+    const btnSound = document.getElementById('btnSoundToggle');
+    if (btnSound && typeof SoundFX !== 'undefined') {
+        btnSound.onclick = () => {
+            SoundFX.toggleMute();
+            syncSoundButtonUI();
+        };
+    }
+
+    // 4. Mode launchers
     const btnStartSolo = document.getElementById('btnStartSolo');
     if (btnStartSolo) {
         btnStartSolo.onclick = () => startSoloGame();
@@ -27,14 +46,14 @@ function init() {
             newGame(GameMode.VERSUS);
             showPassScreen(
                 1,
-                '🎴',
-                '▶ I’m Player 1 — Start Picking!',
+                'shield',
+                'I’m Player 1 — Start Picking',
                 () => setPhase(GamePhase.PICK_P1)
             );
         };
     }
 
-    // 4. Header menu return button
+    // 5. Header menu return button
     const btnHeaderMenu = document.getElementById('btnHeaderMenu');
     if (btnHeaderMenu) {
         btnHeaderMenu.onclick = () => {
@@ -44,13 +63,13 @@ function init() {
         };
     }
 
-    // 5. Guess autocomplete input
+    // 6. Guess autocomplete input
     const guessInput = document.getElementById('guessInput');
     if (guessInput) {
         guessInput.addEventListener('input', onGuessInput);
     }
 
-    // 6. Manual verbal score controls (2-Player mode)
+    // 7. Manual verbal score controls (2-Player mode)
     const btnScoreMinus = document.getElementById('btnScoreMinus');
     const btnScorePlus = document.getElementById('btnScorePlus');
 
@@ -71,12 +90,13 @@ function init() {
 
             state.history.push({ type: 'manual', flips: [] });
             state.questionLog.push({
-                label: '❓ Custom',
+                label: 'Custom Question',
                 eliminated: 0,
                 activeAfter: active,
                 isManual: true,
             });
 
+            if (typeof SoundFX !== 'undefined') SoundFX.playFlip();
             renderQuestionLog();
             adjustScore(player, 1);
 
@@ -88,7 +108,7 @@ function init() {
         };
     }
 
-    // 7. Global keyboard shortcuts (inactive while typing or inside guess modal)
+    // 8. Global keyboard shortcuts
     document.addEventListener('keydown', (e) => {
         const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || tag === 'select') return;

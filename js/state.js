@@ -49,6 +49,12 @@ function syncBoardDomFromState() {
     }
 }
 
+function refreshQuestionDeckUI() {
+    if (typeof renderQuestionDeck === 'function') {
+        renderQuestionDeck();
+    }
+}
+
 function createInitialState() {
     return {
         mode: GameMode.VERSUS,
@@ -63,6 +69,9 @@ function createInitialState() {
         sortKey: 'default',
         sortDir: 'asc',
         viewMode: 'all',
+        deckTab: 'core',
+        elixirOp: 'eq',
+        versusNegate: false,
         progressionP1: [],
         progressionP2: [],
         currentPlayer: 1,
@@ -125,8 +134,10 @@ function startGuessingPhase(player) {
     state.sortKey = 'default';
     state.sortDir = 'asc';
     state.viewMode = 'all';
+    state.deckTab = 'core';
+    state.elixirOp = 'eq';
+    state.versusNegate = false;
 
-    // Reset scores for this player's run
     if (player === 1) {
         state.scoreP1 = 0;
         state.progressionP1 = [];
@@ -142,6 +153,7 @@ function startGuessingPhase(player) {
     wireBoardControls();
     if (typeof syncBoardControlUI === 'function') syncBoardControlUI();
     if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
+    refreshQuestionDeckUI();
     updateScoreUI(player);
 }
 
@@ -159,7 +171,7 @@ function resetBoard() {
     const toRestore = [];
     for (let i = 0; i < CARDS.length; i++) {
         if (!state.board[i]) {
-            state.board[i] = true; // Mutate state synchronously (race-free)
+            state.board[i] = true;
             toRestore.push(i);
         }
     }
@@ -174,6 +186,7 @@ function resetBoard() {
 
     state.history = [];
     state.lastAnswer = null;
+    state.versusNegate = false;
     if (player === 1) {
         state.scoreP1 = 0;
         state.progressionP1 = [];
@@ -182,8 +195,10 @@ function resetBoard() {
         state.progressionP2 = [];
     }
     state.questionLog = [];
+    if (typeof SoundFX !== 'undefined') SoundFX.playUndo();
     renderQuestionLog();
     if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
+    refreshQuestionDeckUI();
     updateScoreUI(player);
     updateActiveCount();
 }
@@ -197,7 +212,6 @@ function undoLast(player = state.currentPlayer) {
     const prog = player === 1 ? state.progressionP1 : state.progressionP2;
 
     if (action.type === 'filter') {
-        // Mutate state synchronously first so rapid consecutive undos stay exact
         action.indices.forEach((idx, j) => {
             state.board[idx] = action.prevStates[j];
         });
@@ -213,8 +227,10 @@ function undoLast(player = state.currentPlayer) {
         prog.pop();
         state.questionLog.pop();
         state.lastAnswer = state.questionLog.length ? (state.questionLog[state.questionLog.length - 1].soloMeta || null) : null;
+        if (typeof SoundFX !== 'undefined') SoundFX.playUndo();
         renderQuestionLog();
         if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
+        refreshQuestionDeckUI();
         updateActiveCount();
         return true;
     }
@@ -231,8 +247,10 @@ function undoLast(player = state.currentPlayer) {
         prog.pop();
         state.questionLog.pop();
         state.lastAnswer = state.questionLog.length ? (state.questionLog[state.questionLog.length - 1].soloMeta || null) : null;
+        if (typeof SoundFX !== 'undefined') SoundFX.playUndo();
         renderQuestionLog();
         if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
+        refreshQuestionDeckUI();
         updateActiveCount();
         return true;
     }
@@ -240,6 +258,8 @@ function undoLast(player = state.currentPlayer) {
     if (action.type === 'flip') {
         state.board[action.index] = action.prevState;
         setCardFlipped(document.getElementById(`card-${action.index}`), !action.prevState);
+        if (typeof SoundFX !== 'undefined') SoundFX.playFlip();
+        refreshQuestionDeckUI();
         updateActiveCount();
         return true;
     }
@@ -291,15 +311,16 @@ function undoFullQuestion(player = state.currentPlayer) {
     });
 
     state.lastAnswer = state.questionLog.length ? (state.questionLog[state.questionLog.length - 1].soloMeta || null) : null;
+    if (typeof SoundFX !== 'undefined') SoundFX.playUndo();
     renderQuestionLog();
     if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
+    refreshQuestionDeckUI();
     updateActiveCount();
     return Boolean(action || restoredFlips.length);
 }
 
 /**
- * Evaluate a card guess. Every guess (correct or wrong) costs +1 point,
- * matching the displayed rules and progression timeline.
+ * Evaluate a card guess. Every guess (correct or wrong) costs +1 point.
  */
 function recordGuess(player, guessName) {
     const target = getTargetSecret(player);
@@ -317,13 +338,18 @@ function recordGuess(player, guessName) {
 
     state.history.push({ type: 'manual', flips: [] });
     state.questionLog.push({
-        label: correct ? `🎯 Guess: ${displayName} ✓` : `🎯 Guess: ${displayName} ✗`,
+        label: `Guess: ${displayName}`,
         eliminated: 0,
         activeAfter: correct ? 1 : active,
         isManual: true,
         isGuessHit: correct,
         isGuessMiss: !correct,
     });
+
+    if (typeof SoundFX !== 'undefined') {
+        if (correct) SoundFX.playWin();
+        else SoundFX.playWrong();
+    }
 
     if (correct && state.mode === GameMode.SOLO && typeof saveSoloResult === 'function') {
         state.soloGaveUp = false;
