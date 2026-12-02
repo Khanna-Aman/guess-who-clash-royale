@@ -139,6 +139,7 @@ function applyFilter(matchFn, player, label, options = {}) {
     clearBoardAnimTimers();
     syncBoardDomFromState();
 
+    const activeBefore = state.board.filter(Boolean).length;
     const flippedIndices = [];
     const prevStates = [];
 
@@ -168,6 +169,7 @@ function applyFilter(matchFn, player, label, options = {}) {
 
     const active = state.board.filter(Boolean).length;
     const eliminated = flippedIndices.length;
+    const bitsGained = (activeBefore > 0 && active > 0) ? Math.log2(activeBefore / active) : 0;
 
     const prog = player === 1 ? state.progressionP1 : state.progressionP2;
     prog.push(active);
@@ -176,6 +178,7 @@ function applyFilter(matchFn, player, label, options = {}) {
         label,
         eliminated,
         activeAfter: active,
+        bitsGained,
         isManual: false,
         soloMeta: options.soloMeta || null,
     });

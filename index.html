@@ -17,12 +17,12 @@
     <meta property="og:title" content="Clash Royale — Guess Who?">
     <meta property="og:description"
         content="Deduce the hidden Clash Royale card across 121 cards and 16 question traits. Play Solo vs CPU or 2-Player Pass-the-Device — zero install.">
-    <meta property="og:image" content="https://khanna-aman.github.io/guess-who-clash-royale/docs/assets/banner.png">
+    <meta property="og:image" content="https://khanna-aman.github.io/guess-who-clash-royale/docs/assets/arena-entropy-coach.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Clash Royale — Guess Who?">
     <meta name="twitter:description"
         content="Deduce the hidden Clash Royale card across 121 cards. Play Solo vs CPU or 2-Player Pass-the-Device.">
-    <meta name="twitter:image" content="https://khanna-aman.github.io/guess-who-clash-royale/docs/assets/banner.png">
+    <meta name="twitter:image" content="https://khanna-aman.github.io/guess-who-clash-royale/docs/assets/arena-entropy-coach.png">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -138,6 +138,12 @@
                     </button>
                     <button id="btnSoundToggle" type="button" class="btn-header-icon" title="Toggle sound effects"
                         aria-label="Toggle sound effects" aria-pressed="true"></button>
+                    <button id="btnEntropyToggle" type="button" class="btn-header-pill btn-entropy-toggle"
+                        title="Show Shannon Entropy Coach (bit gain & optimal split)"
+                        aria-pressed="false">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7"/></svg>
+                        <span>Entropy</span>
+                    </button>
                 </div>
 
                 <div class="game-header-score">
@@ -212,6 +218,9 @@
                     </div>
                 </div>
 
+                <!-- Shannon Entropy Coach Strip (toggleable) -->
+                <div id="entropyCoachBar" class="entropy-coach-bar hidden" aria-live="polite"></div>
+
                 <!-- Dynamic Question Pills / Elixir Bar -->
                 <div id="questionDeckBody" class="question-deck-body" role="tabpanel"></div>
 
@@ -274,6 +283,18 @@
                 <div id="questionLog" class="q-log-list"></div>
             </div>
         </aside>
+
+        <!-- Compact Sticky Mobile / Tablet Action Dock -->
+        <div id="mobileActionDock" class="mobile-action-dock" aria-label="Quick mobile actions">
+            <span id="mobileActiveCount" class="mobile-dock-count">121 / 121</span>
+            <button id="btnMobileGuess" type="button" class="btn-arcade btn-gold mobile-dock-guess">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+                <span id="btnMobileGuessText">Guess (+1)</span>
+            </button>
+            <button id="btnMobileRailJump" type="button" class="mobile-dock-secondary" title="Jump to secret card and question log">
+                Log ↓
+            </button>
+        </div>
     </div>
 
     <!-- ═══════ PASS DEVICE SCREEN ═══════ -->
@@ -387,6 +408,7 @@
     <script src="js/utils.js"></script>
     <script src="js/state.js"></script>
     <script src="js/filters.js"></script>
+    <script src="js/entropy.js"></script>
     <script src="js/renderer.js"></script>
     <script src="js/game.js"></script>
 </body>

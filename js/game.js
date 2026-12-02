@@ -16,6 +16,17 @@ function syncSoundButtonUI() {
     btn.title = muted ? 'Unmute sound effects' : 'Mute sound effects';
 }
 
+function syncEntropyButtonUI() {
+    const btn = document.getElementById('btnEntropyToggle');
+    if (!btn) return;
+    const enabled = Boolean(state.entropyCoach);
+    btn.classList.toggle('active', enabled);
+    btn.setAttribute('aria-pressed', String(enabled));
+    btn.title = enabled
+        ? 'Hide Shannon Entropy Coach (bit gain & optimal split)'
+        : 'Show Shannon Entropy Coach (bit gain & optimal split)';
+}
+
 function init() {
     // 1. Merge core card data with annotations
     CARDS = mergeCoreAndAnnotations(CARDS_DATA_JSON, CARD_ANNOTATIONS);
@@ -23,14 +34,27 @@ function init() {
     // 2. Initial UI state
     renderStartStats();
     syncSoundButtonUI();
+    syncEntropyButtonUI();
     showScreen('startScreen');
 
-    // 3. Sound toggle
+    // 3. Sound & Entropy Coach toggles
     const btnSound = document.getElementById('btnSoundToggle');
     if (btnSound && typeof SoundFX !== 'undefined') {
         btnSound.onclick = () => {
             SoundFX.toggleMute();
             syncSoundButtonUI();
+        };
+    }
+
+    const btnEntropy = document.getElementById('btnEntropyToggle');
+    if (btnEntropy) {
+        btnEntropy.onclick = () => {
+            const next = !state.entropyCoach;
+            state.entropyCoach = typeof saveEntropyPref === 'function' ? saveEntropyPref(next) : next;
+            syncEntropyButtonUI();
+            if (typeof renderQuestionDeck === 'function') renderQuestionDeck();
+            if (typeof renderQuestionLog === 'function') renderQuestionLog();
+            if (typeof updateActiveCount === 'function') updateActiveCount();
         };
     }
 
@@ -128,7 +152,12 @@ function init() {
                 const search = document.getElementById('pickSearch');
                 if (search) {
                     e.preventDefault();
-                    search.focus();
+                    e.stopPropagation();
+                    if (typeof requestAnimationFrame === 'function') {
+                        requestAnimationFrame(() => search.focus());
+                    } else {
+                        search.focus();
+                    }
                 }
             }
         }

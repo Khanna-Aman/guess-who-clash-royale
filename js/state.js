@@ -79,6 +79,7 @@ function createInitialState() {
         lastAnswer: null,
         soloGaveUp: false,
         soloRecord: null,
+        entropyCoach: typeof loadEntropyPref === 'function' ? loadEntropyPref() : false,
     };
 }
 
@@ -152,6 +153,7 @@ function startGuessingPhase(player) {
     wireFilterEvents(player);
     wireBoardControls();
     if (typeof syncBoardControlUI === 'function') syncBoardControlUI();
+    if (typeof syncEntropyButtonUI === 'function') syncEntropyButtonUI();
     if (typeof updateSoloAnswerBanner === 'function') updateSoloAnswerBanner();
     refreshQuestionDeckUI();
     updateScoreUI(player);

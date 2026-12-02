@@ -64,12 +64,13 @@ function makeGame({ deferTimers = false } = {}) {
             },
             remove() {},
             focus() {},
+            scrollIntoView() {},
             addEventListener() {},
             getBoundingClientRect() { return { width: 480, height: 180 }; },
             getContext() {
                 return {
                     scale() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {},
-                    stroke() {}, arc() {}, fill() {}, fillText() {},
+                    stroke() {}, arc() {}, fill() {}, fillText() {}, setLineDash() {},
                 };
             },
         };
@@ -89,7 +90,9 @@ function makeGame({ deferTimers = false } = {}) {
         'cardBoard', 'activeCardCount', 'currentPlayerLabel', 'currentScore',
         'phaseBanner', 'soloAnswerBanner', 'btnGuess', 'btnGuessText', 'btnGiveUp', 'btnHoldView',
         'btnScoreMinus', 'btnScorePlus', 'secretSlot', 'railSecretLabel', 'btnSoundToggle',
-        'questionDeckBody', 'versusPolarityWrap', 'btnPolarityIs', 'btnPolarityNot',
+        'questionDeckBody', 'entropyCoachBar', 'btnEntropyToggle',
+        'mobileActionDock', 'mobileActiveCount', 'btnMobileGuess', 'btnMobileGuessText', 'btnMobileRailJump',
+        'versusPolarityWrap', 'btnPolarityIs', 'btnPolarityNot',
         'guessModal', 'guessInput', 'guessSuggestions', 'btnGuessConfirm', 'btnGuessCancel', 'guessPrompt',
         'sortKey', 'btnSortDir', 'btnViewAll', 'btnViewActive',
         'resultVerdict', 'resultsScoresVersus', 'resultsScoresSolo', 'resultsSecretReveal',
@@ -149,7 +152,7 @@ function makeGame({ deferTimers = false } = {}) {
 
     for (const f of [
         'js/cards.js', 'js/cards-annotations.js', 'js/config-filters.js',
-        'js/icons.js', 'js/sound.js', 'js/utils.js', 'js/state.js', 'js/filters.js', 'js/renderer.js',
+        'js/icons.js', 'js/sound.js', 'js/utils.js', 'js/state.js', 'js/filters.js', 'js/entropy.js', 'js/renderer.js',
     ]) {
         vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
     }
@@ -397,4 +400,27 @@ test('SOUND FX: mute toggle persists to localStorage and safely no-ops without A
     assert.strictEqual(run('SoundFX.isMuted()'), true);
     assert.strictEqual(store.get('cr_guess_who_muted_v1'), '1');
     run('SoundFX.playFlip(); SoundFX.playYes(); SoundFX.playNo(); SoundFX.playWin();');
+});
+
+test('ENTROPY COACH & RESULTS: defaults OFF, computes bit gain when ON, and labels Reveal + Oracle par cleanly', () => {
+    const { run, registry, store } = makeGame();
+    run('startSoloGame(() => 0);');
+    run(`state.secretCPU = CARDS.find(c => c.name === 'Knight');`);
+
+    assert.strictEqual(run('state.entropyCoach'), false);
+    assert.ok(registry['entropyCoachBar'].classList.contains('hidden'));
+
+    run('saveEntropyPref(true); state.entropyCoach = loadEntropyPref(); renderQuestionDeck();');
+    assert.strictEqual(store.get('cr_guess_who_entropy_v1'), '1');
+    assert.ok(!registry['entropyCoachBar'].classList.contains('hidden'));
+    assert.ok(registry['entropyCoachBar']._children.length >= 2);
+
+    run(`executeDeckQuestion(QUESTION_DECK.core[0].items[0]);`);
+    const bitsGained = run('state.questionLog[0].bitsGained');
+    assert.ok(bitsGained > 0.4 && bitsGained < 0.6, `Expected Knight Troop bit gain ~0.476, got ${bitsGained}`);
+
+    run('giveUpSolo();');
+    const htmlRows = registry['statsTableBody']._children.map(tr => tr.innerHTML).join('\n');
+    assert.ok(htmlRows.includes('Cards left at reveal'), 'Give Up results should label Cards left at reveal');
+    assert.ok(htmlRows.includes('Entropy Oracle par'), 'Solo results should include Entropy Oracle par row');
 });

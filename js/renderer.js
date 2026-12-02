@@ -57,11 +57,15 @@ function updateScoreUI(player) {
         }
     }
 
+    const guessLabel = isSolo
+        ? 'Guess Card (+1)'
+        : `Guess P${player === 1 ? 2 : 1} (+1)`;
     const guessText = document.getElementById('btnGuessText');
-    if (guessText) {
-        guessText.textContent = isSolo
-            ? 'Guess Card (+1)'
-            : `Guess P${player === 1 ? 2 : 1} (+1)`;
+    if (guessText) guessText.textContent = guessLabel;
+
+    const mobileGuessText = document.getElementById('btnMobileGuessText');
+    if (mobileGuessText) {
+        mobileGuessText.textContent = isSolo ? 'Guess (+1)' : `Guess P${player === 1 ? 2 : 1} (+1)`;
     }
 }
 
@@ -79,10 +83,78 @@ function updateSoloAnswerBanner() {
     wrap.innerHTML = `${badgeIcon}<span>CPU Verdict: ${escapeHtml(state.lastAnswer.text)}</span>`;
 }
 
+function renderEntropyCoachBar() {
+    const bar = document.getElementById('entropyCoachBar');
+    if (!bar) return;
+
+    if (!state.entropyCoach || typeof getBestEntropyQuestion !== 'function') {
+        bar.classList.add('hidden');
+        bar.innerHTML = '';
+        return;
+    }
+
+    const activeCards = getActiveCards();
+    const n = activeCards.length;
+    const hBits = remainingEntropyBits(n);
+    const best = getBestEntropyQuestion(activeCards);
+
+    bar.classList.remove('hidden');
+    bar.innerHTML = '';
+
+    const meta = document.createElement('div');
+    meta.className = 'entropy-coach-meta';
+
+    const hBadge = document.createElement('span');
+    hBadge.className = 'entropy-h-badge';
+    hBadge.textContent = `H(S) = ${hBits.toFixed(2)} bits`;
+    meta.appendChild(hBadge);
+
+    const detail = document.createElement('span');
+    detail.className = 'entropy-coach-detail';
+
+    const cta = document.createElement('button');
+    cta.type = 'button';
+    cta.className = 'entropy-coach-cta';
+
+    if (n <= 1) {
+        detail.textContent = n === 1
+            ? 'Target isolated (1 card left) — ready to guess!'
+            : 'No active cards left — Undo or switch to All Cards.';
+        cta.textContent = 'Guess Now';
+        cta.disabled = n === 0;
+        cta.onclick = () => openGuessModal();
+    } else if (!best) {
+        detail.textContent = `0.00b filter gain left (${n} twin cards) — guess among remaining!`;
+        cta.textContent = 'Guess Now';
+        cta.onclick = () => openGuessModal();
+    } else {
+        detail.innerHTML = `Optimal: <strong>${escapeHtml(best.question.label)}</strong> (+${best.bits.toFixed(2)}b · ${best.matching}/${best.notMatching})`;
+        if (state.mode === GameMode.SOLO) {
+            cta.textContent = 'Ask Optimal';
+            cta.onclick = () => executeDeckQuestion(best.question);
+        } else {
+            cta.textContent = 'Show Split';
+            cta.onclick = () => {
+                state.deckTab = best.question.tab || 'core';
+                if (best.question.tab === 'elixir' && best.question.op) {
+                    state.elixirOp = best.question.op;
+                }
+                renderQuestionDeck();
+            };
+        }
+    }
+
+    bar.appendChild(meta);
+    meta.appendChild(detail);
+    bar.appendChild(cta);
+}
+
 /**
  * Render the active Question Deck tab with live split counts for every pill.
  */
 function renderQuestionDeck() {
+    renderEntropyCoachBar();
+
     const body = document.getElementById('questionDeckBody');
     if (!body) return;
 
@@ -92,6 +164,15 @@ function renderQuestionDeck() {
         btn.classList.toggle('active', isCurrent);
         btn.setAttribute('aria-selected', String(isCurrent));
     });
+
+    const showEntropy = Boolean(state.entropyCoach && typeof evaluateQuestionEntropy === 'function');
+    let activeCards = null;
+    let bestBits = 0;
+    if (showEntropy) {
+        activeCards = getActiveCards();
+        const best = getBestEntropyQuestion(activeCards);
+        bestBits = best ? best.bits : 0;
+    }
 
     const isNegated = state.mode !== GameMode.SOLO && Boolean(state.versusNegate);
     body.classList.toggle('is-negated', isNegated);
@@ -124,13 +205,23 @@ function renderQuestionDeck() {
         for (let cost = 1; cost <= 9; cost++) {
             const q = buildElixirQuestion(state.elixirOp, cost);
             const split = getSplitCount(q.matchFn);
+            const ent = showEntropy ? evaluateQuestionEntropy(q.matchFn, activeCards) : null;
+            const isOptimal = Boolean(ent && bestBits > 0 && split.canEliminate && ent.bits >= bestBits - 1e-6);
+
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = `elixir-drop-btn${!split.canEliminate ? ' is-decided' : ''}`;
-            btn.title = isNegated ? `Exclude ${q.label}` : q.label;
+            btn.className = `elixir-drop-btn${!split.canEliminate ? ' is-decided' : ''}${isOptimal ? ' is-optimal' : ''}`;
+            btn.title = isOptimal
+                ? `${isNegated ? `Exclude ${q.label}` : q.label} — Optimal Shannon split (+${ent.bits.toFixed(2)}b)`
+                : (isNegated ? `Exclude ${q.label}` : q.label);
+
+            const bitsHtml = ent && split.canEliminate && ent.bits > 0
+                ? `<span class="q-pill-bits">+${ent.bits.toFixed(2)}b</span>`
+                : '';
             btn.innerHTML = `
                 <span class="elixir-drop-gem">${cost}</span>
                 <span class="q-pill-count">${split.matching}</span>
+                ${bitsHtml}
             `;
             btn.onclick = () => executeDeckQuestion(q);
             dropsGroup.appendChild(btn);
@@ -157,13 +248,21 @@ function renderQuestionDeck() {
 
         group.items.forEach(item => {
             const split = getSplitCount(item.matchFn);
+            const ent = showEntropy ? evaluateQuestionEntropy(item.matchFn, activeCards) : null;
+            const isOptimal = Boolean(ent && bestBits > 0 && split.canEliminate && ent.bits >= bestBits - 1e-6);
+
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = `q-pill${!split.canEliminate ? ' is-decided' : ''}${isNegated ? ' is-negated' : ''}`;
+            btn.className = `q-pill${!split.canEliminate ? ' is-decided' : ''}${isNegated ? ' is-negated' : ''}${isOptimal ? ' is-optimal' : ''}`;
             btn.dataset.questionId = item.id;
+            if (isOptimal) btn.title = `Optimal Shannon split (+${ent.bits.toFixed(2)}b)`;
+
             const dot = item.badgeClass ? `<span class="rarity-dot ${item.badgeClass}" aria-hidden="true"></span>` : '';
             const prefix = isNegated ? '<span class="q-pill-not">NOT</span>' : '';
-            btn.innerHTML = `${prefix}${dot}<span class="q-pill-label">${escapeHtml(item.label)}</span><span class="q-pill-count">${split.matching}</span>`;
+            const bitsHtml = ent && split.canEliminate && ent.bits > 0
+                ? `<span class="q-pill-bits">+${ent.bits.toFixed(2)}b</span>`
+                : '';
+            btn.innerHTML = `${prefix}${dot}<span class="q-pill-label">${escapeHtml(item.label)}</span><span class="q-pill-count">${split.matching}</span>${bitsHtml}`;
             btn.onclick = () => executeDeckQuestion(item);
             pillsWrap.appendChild(btn);
         });
@@ -327,6 +426,14 @@ function updateActiveCount() {
         pill.classList.remove('low', 'very-low');
         if (active <= 5) pill.classList.add('very-low');
         else if (active <= 15) pill.classList.add('low');
+    }
+
+    const mobileCount = document.getElementById('mobileActiveCount');
+    if (mobileCount) {
+        mobileCount.textContent = `${active} / ${total}`;
+        mobileCount.classList.remove('low', 'very-low');
+        if (active <= 5) mobileCount.classList.add('very-low');
+        else if (active <= 15) mobileCount.classList.add('low');
     }
 
     const board = document.getElementById('cardBoard');
@@ -498,7 +605,11 @@ function renderQuestionLog() {
                 ? `<span class="q-log-verdict ${entry.soloMeta.verdict ? 'yes' : 'no'}">${entry.soloMeta.verdict ? 'YES' : 'NO'}</span>`
                 : '';
 
-            item.innerHTML = `<div class="q-log-header"><span class="q-log-label">${statusBadge}${escapeHtml(entry.label)}</span><span class="q-log-outcome">${outcomeHtml}</span></div><div class="q-log-footer">${entry.activeAfter} remaining</div>`;
+            const bitsSuffix = state.entropyCoach && !entry.isManual && typeof entry.bitsGained === 'number'
+                ? ` · +${entry.bitsGained.toFixed(2)}b`
+                : '';
+
+            item.innerHTML = `<div class="q-log-header"><span class="q-log-label">${statusBadge}${escapeHtml(entry.label)}</span><span class="q-log-outcome">${outcomeHtml}</span></div><div class="q-log-footer">${entry.activeAfter} remaining${bitsSuffix}</div>`;
             list.appendChild(item);
         });
     }
@@ -652,6 +763,18 @@ function wireBoardControls() {
     if (btnUndoQ) btnUndoQ.onclick = () => undoFullQuestion(state.currentPlayer);
     if (btnReset) btnReset.onclick = () => resetBoard();
     if (btnGuess) btnGuess.onclick = () => openGuessModal();
+
+    const btnMobileGuess = document.getElementById('btnMobileGuess');
+    const btnMobileRailJump = document.getElementById('btnMobileRailJump');
+    if (btnMobileGuess) btnMobileGuess.onclick = () => openGuessModal();
+    if (btnMobileRailJump) {
+        btnMobileRailJump.onclick = () => {
+            const rail = document.querySelector('.right-rail');
+            if (rail && typeof rail.scrollIntoView === 'function') {
+                rail.scrollIntoView({ behavior: 'smooth' });
+            }
+        };
+    }
 }
 
 /**
@@ -855,14 +978,21 @@ function renderProgressionGraph() {
     const total = CARDS.length || 121;
     const s1 = [total, ...state.progressionP1];
     const s2 = isSolo ? [] : [total, ...state.progressionP2];
-    const maxLen = Math.max(s1.length, s2.length, 2);
+    const oracle = isSolo && state.secretCPU && typeof simulateGreedyEntropyOracle === 'function'
+        ? simulateGreedyEntropyOracle(state.secretCPU)
+        : null;
+    const sOracle = oracle ? [total, ...oracle.progression] : [];
+    const maxLen = Math.max(s1.length, s2.length, sOracle.length, 2);
 
     while (s1.length < maxLen) s1.push(s1[s1.length - 1]);
     if (!isSolo) {
         while (s2.length < maxLen) s2.push(s2[s2.length - 1]);
     }
+    if (oracle) {
+        while (sOracle.length < maxLen) sOracle.push(sOracle[sOracle.length - 1]);
+    }
 
-    const PAD = { top: 24, right: 20, bottom: 32, left: 40 };
+    const PAD = { top: 34, right: 20, bottom: 32, left: 40 };
     const gW = W - PAD.left - PAD.right;
     const gH = H - PAD.top - PAD.bottom;
     const xOf = i => PAD.left + (i / (maxLen - 1)) * gW;
@@ -891,37 +1021,55 @@ function renderProgressionGraph() {
         ctx.fillText(i === 0 ? 'Start' : `Q${i}`, xOf(i), H - 10);
     }
 
-    const drawLine = (series, color) => {
+    const drawLine = (series, color, dashed = false) => {
         ctx.strokeStyle = color;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = dashed ? 2.2 : 3;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
+        if (typeof ctx.setLineDash === 'function') {
+            ctx.setLineDash(dashed ? [5, 4] : []);
+        }
         ctx.beginPath();
         series.forEach((v, i) => {
             if (i === 0) ctx.moveTo(xOf(i), yOf(v));
             else ctx.lineTo(xOf(i), yOf(v));
         });
         ctx.stroke();
+        if (typeof ctx.setLineDash === 'function') {
+            ctx.setLineDash([]);
+        }
     };
 
-    const drawDots = (series, color) => {
+    const drawDots = (series, color, hollow = false) => {
         series.forEach((v, i) => {
             ctx.beginPath();
-            ctx.arc(xOf(i), yOf(v), i === 0 ? 3 : 4.5, 0, Math.PI * 2);
-            ctx.fillStyle = color;
-            ctx.fill();
-            ctx.strokeStyle = '#091122';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            if (i > 0) {
+            ctx.arc(xOf(i), yOf(v), i === 0 ? 3 : (hollow ? 3.5 : 4.5), 0, Math.PI * 2);
+            if (hollow) {
+                ctx.fillStyle = '#091122';
+                ctx.fill();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            } else {
                 ctx.fillStyle = color;
-                ctx.font = '700 9px "Plus Jakarta Sans", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(String(v), xOf(i), yOf(v) - 8);
+                ctx.fill();
+                ctx.strokeStyle = '#091122';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                if (i > 0) {
+                    ctx.fillStyle = color;
+                    ctx.font = '700 9px "Plus Jakarta Sans", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(String(v), xOf(i), yOf(v) - 8);
+                }
             }
         });
     };
 
+    if (oracle) {
+        drawLine(sOracle, '#34d399', true);
+        drawDots(sOracle, '#34d399', true);
+    }
     drawLine(s1, '#3b82f6');
     if (!isSolo) drawLine(s2, '#f43f5e');
     drawDots(s1, '#60a5fa');
@@ -930,10 +1078,13 @@ function renderProgressionGraph() {
     ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillStyle = '#60a5fa';
-    ctx.fillText(isSolo ? '● You' : '● P1', PAD.left + 4, 13);
+    ctx.fillText(isSolo ? '● You' : '● P1', PAD.left + 4, 14);
     if (!isSolo) {
         ctx.fillStyle = '#fb7185';
-        ctx.fillText('● P2', PAD.left + 44, 13);
+        ctx.fillText('● P2', PAD.left + 44, 14);
+    } else if (oracle) {
+        ctx.fillStyle = '#34d399';
+        ctx.fillText(`┄ Entropy Oracle (${oracle.totalQuestions} Q)`, PAD.left + 52, 14);
     }
 }
 
@@ -980,13 +1131,29 @@ function renderStats() {
         tbody.appendChild(tr);
     }
 
+    const cardsLeftLabel = isSolo && state.soloGaveUp ? 'Cards left at reveal' : 'Cards left at guess';
+
     tbody.innerHTML = '';
     addRow('target', 'Questions asked', s1.questions, s2 && s2.questions, 'lo');
     addRow('swords', 'Cards eliminated', s1.eliminated, s2 && s2.eliminated, 'hi');
-    addRow('grid', 'Cards left at guess', s1.cardsLeft, s2 && s2.cardsLeft, 'lo');
+    addRow('grid', cardsLeftLabel, s1.cardsLeft, s2 && s2.cardsLeft, 'lo');
     addRow('bolt', 'Best single question', s1.bestQ, s2 && s2.bestQ, 'hi');
     addRow('sliders', 'Avg eliminated / question', s1.avgPerQ, s2 && s2.avgPerQ, 'hi');
     addRow('trophy', 'Efficiency', `${s1.efficiency}%`, s2 && `${s2.efficiency}%`, 'hi');
     addRow('sparkle', 'First reached < 10 cards', s1.sub10At, s2 && s2.sub10At, 'lo');
     addRow('crown', 'First reached < 5 cards', s1.sub5At, s2 && s2.sub5At, 'lo');
+
+    if (isSolo && state.secretCPU && typeof simulateGreedyEntropyOracle === 'function') {
+        const oracle = simulateGreedyEntropyOracle(state.secretCPU);
+        const oracleNote = oracle.equivalenceSize === 1
+            ? `${oracle.totalQuestions} Q (${oracle.filterQuestions} filters)`
+            : `${oracle.totalQuestions} Q (${oracle.equivalenceSize}-card tie)`;
+        addRow('bot', 'Entropy Oracle par', oracleNote, null, 'lo');
+
+        const filterEntries = state.questionLog.filter(e => !e.isManual && typeof e.bitsGained === 'number');
+        const avgBits = filterEntries.length
+            ? `${(filterEntries.reduce((sum, e) => sum + e.bitsGained, 0) / filterEntries.length).toFixed(2)} bits`
+            : '—';
+        addRow('sliders', 'Avg info gain / filter', avgBits, null, 'hi');
+    }
 }
