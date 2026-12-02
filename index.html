@@ -8,7 +8,7 @@
         content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://royaleapi.github.io https://royaleapi.com https://cdn.statsroyale.com https://www.deckshop.pro https://nexus.elixir.run; connect-src 'self'; base-uri 'self'; form-action 'self';">
     <title>Clash Royale – Guess Who?</title>
     <meta name="description"
-        content="A high-fidelity Clash Royale Guess Who deduction game featuring 121 cards. Play Solo vs CPU or 2-Player Pass-the-Device — zero install, pure vanilla JS.">
+        content="A handcrafted Clash Royale Guess Who deduction game featuring 121 cards. Play Solo vs CPU or 2-Player Pass-the-Device — zero install, pure vanilla JS.">
     <link rel="canonical" href="https://khanna-aman.github.io/guess-who-clash-royale/">
 
     <!-- Open Graph / Social sharing -->
@@ -16,7 +16,7 @@
     <meta property="og:url" content="https://khanna-aman.github.io/guess-who-clash-royale/">
     <meta property="og:title" content="Clash Royale — Guess Who?">
     <meta property="og:description"
-        content="Deduce the hidden Clash Royale card across 121 cards and 16 filters. Play Solo vs CPU or 2-Player Pass-the-Device — zero install.">
+        content="Deduce the hidden Clash Royale card across 121 cards and 16 question traits. Play Solo vs CPU or 2-Player Pass-the-Device — zero install.">
     <meta property="og:image" content="https://khanna-aman.github.io/guess-who-clash-royale/docs/assets/banner.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Clash Royale — Guess Who?">
@@ -27,58 +27,95 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://royaleapi.github.io">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="icon"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23162b52'/><path d='M16 42h32l-4-20-9 8-3-13-3 13-9-8-4 20z' fill='%23f5c842'/><rect x='18' y='45' width='28' height='5' rx='2' fill='%23d97706'/></svg>">
     <link rel="stylesheet" href="css/styles.css">
 </head>
 
 <body>
 
-    <!-- ═══════ START SCREEN ═══════ -->
-    <div id="startScreen" class="screen min-h-screen flex items-center justify-center p-4">
-        <div class="modal-content animate-in start-modal">
-            <div class="mb-6">
-                <div class="start-emblem" aria-hidden="true">⚔️</div>
-                <h1 class="start-title text-3xl font-black uppercase tracking-wider mb-1">Guess Who</h1>
-                <p class="start-subtitle">CLASH ROYALE EDITION · 121 CARDS</p>
+    <!-- ═══════ HERO START STAGE ═══════ -->
+    <div id="startScreen" class="screen hero-stage">
+        <div class="hero-backdrop" aria-hidden="true">
+            <div class="hero-fan">
+                <div class="hero-fan-card fan-1"><img src="https://royaleapi.github.io/cr-api-assets/cards/pekka.png" alt=""></div>
+                <div class="hero-fan-card fan-2"><img src="https://royaleapi.github.io/cr-api-assets/cards/mega-knight.png" alt=""></div>
+                <div class="hero-fan-card fan-3"><img src="https://royaleapi.github.io/cr-api-assets/cards/hog-rider.png" alt=""></div>
+                <div class="hero-fan-card fan-4"><img src="https://royaleapi.github.io/cr-api-assets/cards/princess.png" alt=""></div>
+                <div class="hero-fan-card fan-5"><img src="https://royaleapi.github.io/cr-api-assets/cards/archer-queen.png" alt=""></div>
             </div>
+        </div>
+
+        <div class="hero-content animate-in">
+            <div class="hero-crest-badge">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18h18l-2-11-4.5 4.5L12 5l-2.5 6.5L5 7l-2 11z"/><path d="M5 21h14"/></svg>
+                <span>CLASH ROYALE · 121 CARDS</span>
+            </div>
+
+            <h1 class="hero-title">GUESS WHO?</h1>
+            <p class="hero-tagline">Royal Arena Card Deduction</p>
 
             <div id="startSoloStats" class="start-solo-stats hidden" aria-live="polite"></div>
 
-            <div class="how-to-play-box">
-                <h2 class="how-to-play-heading">How to Play</h2>
-                <p class="how-to-play-step"><span class="step-num">🤖</span> <strong>Solo vs CPU:</strong> The CPU picks a secret card and automatically answers every filter question Yes or No, flipping the ruled-out half for you.</p>
-                <p class="how-to-play-step"><span class="step-num">👥</span> <strong>2-Player Pass-the-Device:</strong> Each player secretly picks a card, then takes turns asking filters &amp; flipping cards manually.</p>
-                <p class="how-to-play-step"><span class="step-num">⚡</span> <strong>Scoring:</strong> Every filter question = <strong class="text-amber">+1</strong>, every guess = <strong class="text-amber">+1</strong>, manual card flips are free. <strong>Lower score wins!</strong></p>
+            <div class="mode-cards-grid">
+                <button id="btnStartSolo" type="button" class="mode-card mode-solo">
+                    <div class="mode-card-top">
+                        <span class="mode-icon-box">
+                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><circle cx="9" cy="14" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.3" fill="currentColor" stroke="none"/><path d="M9 17h6"/></svg>
+                        </span>
+                        <span class="mode-badge mode-badge-gold">Instant Play</span>
+                    </div>
+                    <div class="mode-card-title">Solo vs CPU</div>
+                    <div class="mode-card-desc">CPU picks a hidden card, answers Yes/No in 1 tap, and tracks your Personal Best.</div>
+                </button>
+
+                <button id="btnStartVersus" type="button" class="mode-card mode-versus">
+                    <div class="mode-card-top">
+                        <span class="mode-icon-box">
+                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </span>
+                        <span class="mode-badge mode-badge-blue">Local 2P</span>
+                    </div>
+                    <div class="mode-card-title">Pass &amp; Play</div>
+                    <div class="mode-card-desc">Secret card picks, Hold-to-Peek privacy shield, IS/NOT filters &amp; duel stats.</div>
+                </button>
             </div>
 
-            <div class="start-mode-actions">
-                <button id="btnStartSolo" type="button" class="btn-cr btn-gold start-mode-btn">
-                    🤖 Play Solo vs CPU
-                </button>
-                <button id="btnStartVersus" type="button" class="btn-cr btn-blue start-mode-btn">
-                    👥 2-Player Pass-the-Device
-                </button>
-            </div>
+            <details class="rules-drawer">
+                <summary class="rules-drawer-summary">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <span>How to Play &amp; Scoring Rules</span>
+                </summary>
+                <div class="rules-drawer-body">
+                    <p><strong>Solo vs CPU:</strong> Tap any trait chip in the Question Deck. The CPU checks its secret card, responds Yes or No, and flips the ruled-out cards automatically.</p>
+                    <p><strong>2-Player Pass &amp; Play:</strong> Each player picks a secret card, then narrows their board using IS/NOT filters or free manual card flips.</p>
+                    <p><strong>Scoring:</strong> Every effective question = <strong>+1</strong>, every guess = <strong>+1</strong>, manual flips are free, and Undo refunds <strong>−1</strong>. <strong>Lowest score wins!</strong></p>
+                </div>
+            </details>
 
-            <p class="start-footnote">Shortcuts: <kbd>G</kbd> Guess · <kbd>Ctrl/⌘+Z</kbd> Undo · Zero install, 100% client-side</p>
+            <p class="start-footnote">Shortcuts: <kbd>G</kbd> Guess · <kbd>Ctrl/⌘+Z</kbd> Undo · <kbd>/</kbd> Search Picker</p>
         </div>
     </div>
 
     <!-- ═══════ CARD PICKER SCREEN ═══════ -->
-    <div id="pickScreen" class="screen hidden min-h-screen p-4">
+    <div id="pickScreen" class="screen hidden picker-screen">
         <div class="picker-shell">
             <div class="picker-header animate-in">
-                <div class="picker-emblem" aria-hidden="true">🃏</div>
-                <h2 id="pickTitle" class="text-2xl font-black uppercase mb-1 text-blue-400">Player 1</h2>
+                <div class="picker-emblem" aria-hidden="true">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <h2 id="pickTitle" class="picker-title p1">Player 1</h2>
                 <p id="pickSubtitle" class="picker-subtitle">Pick the card your opponent will have to guess</p>
             </div>
-            <input id="pickSearch" type="text" class="picker-search mb-3" placeholder="🔍 Search 121 cards... (press /)"
-                autocomplete="off" aria-label="Search cards">
-            <div id="pickGrid" class="picker-grid mb-4"></div>
+            <div class="picker-search-wrap">
+                <svg class="ico picker-search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input id="pickSearch" type="text" class="picker-search" placeholder="Search 121 cards... (press /)"
+                    autocomplete="off" aria-label="Search cards">
+            </div>
+            <div id="pickGrid" class="picker-grid"></div>
             <div class="picker-footer">
-                <button id="pickConfirm" type="button" class="btn-cr btn-gold picker-confirm-btn"
+                <button id="pickConfirm" type="button" class="btn-arcade btn-gold picker-confirm-btn"
                     disabled>Select a card first</button>
             </div>
         </div>
@@ -87,227 +124,124 @@
     <!-- ═══════ GAME SCREEN ═══════ -->
     <div id="gameScreen" class="screen hidden">
 
-        <!-- Header -->
+        <!-- Embossed Arena Header -->
         <header class="game-header">
             <div class="container-spaced game-header-inner">
                 <div class="game-header-brand">
-                    <span class="game-header-icon" aria-hidden="true">⚔️</span>
+                    <span class="game-brand-crest" aria-hidden="true">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18l-2-11-4.5 4.5L12 5l-2.5 6.5L5 7l-2 11z"/><path d="M5 21h14"/></svg>
+                    </span>
                     <h1 class="game-title">Guess Who</h1>
-                    <button id="btnHeaderMenu" type="button" class="btn-header-menu" title="Return to main menu">🏠 Menu</button>
+                    <button id="btnHeaderMenu" type="button" class="btn-header-pill" title="Return to main menu">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+                        <span>Menu</span>
+                    </button>
+                    <button id="btnSoundToggle" type="button" class="btn-header-icon" title="Toggle sound effects"
+                        aria-label="Toggle sound effects" aria-pressed="true"></button>
                 </div>
+
                 <div class="game-header-score">
-                    <div class="score-badge">
-                        <span id="currentPlayerLabel" class="score-player-label">P1 Questions</span>
+                    <div class="score-plaque">
+                        <span id="currentPlayerLabel" class="score-player-label">Questions</span>
                         <div class="score-controls">
                             <button id="btnScoreMinus" type="button" class="score-adjust" title="Remove 1 point"
                                 aria-label="Remove 1 point">−</button>
                             <span id="currentScore" class="score-value">0</span>
                             <button id="btnScorePlus" type="button" class="score-adjust"
-                                title="+1 custom verbal question — records active card count for the progression graph"
-                                aria-label="Add 1 point — custom question">+</button>
+                                title="+1 custom verbal question" aria-label="Add 1 point — custom question">+</button>
                         </div>
                     </div>
                 </div>
             </div>
         </header>
 
-        <!-- Phase Banner + Solo Answer Banner -->
+        <!-- Phase & CPU Verdict Strip -->
         <div class="container-spaced phase-banner-wrap">
-            <div id="phaseBanner" class="phase-banner p1">Player 1's Turn — Guess the Card!</div>
+            <div id="phaseBanner" class="phase-banner p1">Player 1's Turn</div>
             <div id="soloAnswerBanner" class="solo-answer-banner hidden" aria-live="polite"></div>
         </div>
 
-        <!-- ═══ FILTER BAR ═══ -->
-        <div class="filter-bar-wrapper">
-            <div class="container-spaced filter-bar-inner">
+        <!-- ═══ TACTILE QUESTION DECK ═══ -->
+        <section class="filter-bar-wrapper" aria-label="Question Deck">
+            <div class="container-spaced question-deck">
 
-                <!-- Row 1: Type & Rarity -->
-                <div class="filter-row">
-                    <span class="filter-group-label">Type</span>
-                    <select id="typeFilter" class="cost-select" aria-label="Filter by card type">
-                        <option value="">🗡️ Is type…</option>
-                        <option value="Troop">🗡️ Troop</option>
-                        <option value="Spell">✨ Spell</option>
-                        <option value="Building">🏰 Building</option>
-                    </select>
+                <!-- Deck Top Bar: Category Tabs + 2P Polarity + Undo/Reset -->
+                <div class="deck-toolbar">
+                    <div class="deck-tabs" role="tablist" aria-label="Question Categories">
+                        <button type="button" class="deck-tab active" data-tab="core" role="tab" aria-selected="true">
+                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg>
+                            <span>Core</span>
+                        </button>
+                        <button type="button" class="deck-tab" data-tab="elixir" role="tab" aria-selected="false">
+                            <svg class="ico ico-elixir" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2C12 2.2 5.5 10.1 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.2 12 2.2z"/></svg>
+                            <span>Elixir</span>
+                        </button>
+                        <button type="button" class="deck-tab" data-tab="roles" role="tab" aria-selected="false">
+                            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                            <span>Roles</span>
+                        </button>
+                        <button type="button" class="deck-tab" data-tab="traits" role="tab" aria-selected="false">
+                            <svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.1 6.4L20.5 10.5l-6.4 2.1L12 19l-2.1-6.4L3.5 10.5l6.4-2.1L12 2z"/></svg>
+                            <span>Traits</span>
+                        </button>
+                    </div>
 
-                    <span class="filter-sep" aria-hidden="true">|</span>
-                    <span class="filter-group-label">Rarity</span>
-                    <select id="rarityFilter" class="cost-select" aria-label="Filter by rarity">
-                        <option value="">⭐ Is rarity…</option>
-                        <option value="Common">⬜ Common</option>
-                        <option value="Rare">🟧 Rare</option>
-                        <option value="Epic">🟪 Epic</option>
-                        <option value="Legendary">🌈 Legendary</option>
-                        <option value="Champion">👑 Champion</option>
-                    </select>
-                </div>
+                    <div class="deck-actions-right">
+                        <div id="versusPolarityWrap" class="polarity-toggle hidden" role="group" aria-label="2P filter polarity">
+                            <button id="btnPolarityIs" type="button" class="polarity-btn active" aria-pressed="true">IS</button>
+                            <button id="btnPolarityNot" type="button" class="polarity-btn" aria-pressed="false">NOT</button>
+                        </div>
 
-                <!-- Row 2: Elixir, Attack Target, Flying -->
-                <div class="filter-row filter-row-spaced">
-                    <span class="filter-group-label">Elixir</span>
-                    <select id="costFilter" class="cost-select" aria-label="Filter by elixir cost">
-                        <option value="">💧 Cost…</option>
-                        <optgroup label="Exact Cost">
-                            <option value="eq:1">= 1</option>
-                            <option value="eq:2">= 2</option>
-                            <option value="eq:3">= 3</option>
-                            <option value="eq:4">= 4</option>
-                            <option value="eq:5">= 5</option>
-                            <option value="eq:6">= 6</option>
-                            <option value="eq:7">= 7</option>
-                            <option value="eq:8">= 8</option>
-                            <option value="eq:9">= 9</option>
-                        </optgroup>
-                        <optgroup label="Greater Than">
-                            <option value="gt:1">&gt; 1</option>
-                            <option value="gt:2">&gt; 2</option>
-                            <option value="gt:3">&gt; 3</option>
-                            <option value="gt:4">&gt; 4</option>
-                            <option value="gt:5">&gt; 5</option>
-                            <option value="gt:6">&gt; 6</option>
-                        </optgroup>
-                        <optgroup label="Less Than">
-                            <option value="lt:3">&lt; 3</option>
-                            <option value="lt:4">&lt; 4</option>
-                            <option value="lt:5">&lt; 5</option>
-                            <option value="lt:6">&lt; 6</option>
-                        </optgroup>
-                        <optgroup label="At Most / At Least">
-                            <option value="lte:3">≤ 3</option>
-                            <option value="lte:4">≤ 4</option>
-                            <option value="lte:5">≤ 5</option>
-                            <option value="gte:4">≥ 4</option>
-                            <option value="gte:5">≥ 5</option>
-                            <option value="gte:6">≥ 6</option>
-                        </optgroup>
-                    </select>
-
-                    <span class="filter-sep" aria-hidden="true">|</span>
-                    <span class="filter-group-label">Attacks</span>
-                    <select id="attackFilter" class="cost-select" aria-label="Filter by attack target">
-                        <option value="">🎯 Targets…</option>
-                        <option value="air-ground">🎯 Air &amp; Ground</option>
-                        <option value="ground">🛡️ Ground Only</option>
-                        <option value="buildings">🏰 Buildings Only</option>
-                        <option value="none">— None (Non-attacking)</option>
-                    </select>
-
-                    <span class="filter-sep" aria-hidden="true">|</span>
-                    <span class="filter-group-label">Moves</span>
-                    <select id="flyingFilter" class="cost-select" aria-label="Filter by flying movement">
-                        <option value="">✈️ Flying?</option>
-                        <option value="yes">✅ Yes — Flies</option>
-                        <option value="no">❌ No — Ground unit</option>
-                    </select>
-                </div>
-
-                <!-- Row 3: Special Mechanics & Role -->
-                <div class="filter-row filter-row-spaced">
-                    <span class="filter-group-label">Evo</span>
-                    <select id="evoFilter" class="cost-select" aria-label="Filter by Evolution">
-                        <option value="">⚡ Has Evo?</option>
-                        <option value="yes">✅ Yes — Has Evo</option>
-                        <option value="no">❌ No — No Evo</option>
-                    </select>
-
-                    <span class="filter-group-label filter-label-pad">Hero</span>
-                    <select id="heroFilter" class="cost-select" aria-label="Filter by Hero Skin">
-                        <option value="">🦸 Has Hero?</option>
-                        <option value="yes">✅ Yes — Has Hero</option>
-                        <option value="no">❌ No — No Hero</option>
-                    </select>
-
-                    <span class="filter-sep" aria-hidden="true">|</span>
-                    <span class="filter-group-label">Role</span>
-                    <select id="winconFilter" class="cost-select" aria-label="Filter by Win Condition">
-                        <option value="">🏰 Win-Con?</option>
-                        <option value="yes">✅ Yes</option>
-                        <option value="no">❌ No</option>
-                    </select>
-                    <select id="swarmFilter" class="cost-select" aria-label="Filter by Swarm">
-                        <option value="">🐝 Swarm?</option>
-                        <option value="yes">✅ Yes</option>
-                        <option value="no">❌ No</option>
-                    </select>
-                    <select id="tankFilter" class="cost-select" aria-label="Filter by Tank">
-                        <option value="">🛡️ Tank?</option>
-                        <option value="yes">✅ Yes</option>
-                        <option value="no">❌ No</option>
-                    </select>
-                    <select id="spawnerFilter" class="cost-select" aria-label="Filter by Spawner">
-                        <option value="">🥚 Spawner?</option>
-                        <option value="yes">✅ Yes</option>
-                        <option value="no">❌ No</option>
-                    </select>
-                    <select id="airFilter" class="cost-select" aria-label="Filter by Hits Air">
-                        <option value="">✈️ Can hit air?</option>
-                        <option value="yes">✅ Yes</option>
-                        <option value="no">❌ No</option>
-                    </select>
-
-                    <span class="filter-sep" aria-hidden="true">|</span>
-                    <div class="filter-action-group">
-                        <button id="btnUndoStep" type="button" class="filter-btn filter-btn-undo"
-                            aria-label="Undo last step">↩️ Step</button>
-                        <button id="btnUndoQuestion" type="button" class="filter-btn filter-btn-fullq"
-                            aria-label="Undo entire last question">⏪ Full&nbsp;Q</button>
-                        <button id="btnResetBoard" type="button" class="filter-btn filter-btn-reset"
-                            aria-label="Reset board and score">🔄 Reset</button>
+                        <div class="filter-action-group">
+                            <button id="btnUndoStep" type="button" class="deck-action-btn btn-undo"
+                                aria-label="Undo last step" title="Undo last action (Ctrl/⌘+Z)">
+                                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+                                <span>Undo</span>
+                            </button>
+                            <button id="btnUndoQuestion" type="button" class="deck-action-btn btn-fullq"
+                                aria-label="Undo entire last question" title="Undo last question &amp; manual flips">
+                                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
+                                <span>Full Q</span>
+                            </button>
+                            <button id="btnResetBoard" type="button" class="deck-action-btn btn-reset"
+                                aria-label="Reset board and score" title="Reset entire board">
+                                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                                <span>Reset</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Row 4: Creature Type -->
-                <div class="filter-row filter-row-spaced">
-                    <span class="filter-group-label">Creature</span>
-                    <select id="goblinFilter" class="cost-select" aria-label="Filter by Goblin">
-                        <option value="">👺 Goblin?</option>
-                        <option value="yes">✅ Yes — Is Goblin</option>
-                        <option value="no">❌ No — Not Goblin</option>
-                    </select>
-                    <select id="undeadFilter" class="cost-select" aria-label="Filter by Undead">
-                        <option value="">💀 Undead?</option>
-                        <option value="yes">✅ Yes — Is Undead</option>
-                        <option value="no">❌ No — Not Undead</option>
-                    </select>
-                    <select id="manFilter" class="cost-select" aria-label="Filter by Male character">
-                        <option value="">♂️ Male?</option>
-                        <option value="yes">✅ Yes — Male character</option>
-                        <option value="no">❌ No — Female / None</option>
-                    </select>
-                    <select id="humanFilter" class="cost-select" aria-label="Filter by Human">
-                        <option value="">🧑 Human?</option>
-                        <option value="yes">✅ Yes — Is Human</option>
-                        <option value="no">❌ No — Not Human</option>
-                    </select>
-                </div>
+                <!-- Dynamic Question Pills / Elixir Bar -->
+                <div id="questionDeckBody" class="question-deck-body" role="tabpanel"></div>
 
-                <!-- Board Controls Row: View + Sort -->
-                <div class="filter-row board-controls-row">
-                    <span class="filter-group-label">View</span>
-                    <button id="btnViewAll" type="button" class="view-toggle-btn view-active">🃏 All</button>
-                    <button id="btnViewActive" type="button" class="view-toggle-btn">✅ Active Only</button>
+                <!-- Compact Board Controls Strip -->
+                <div class="board-controls-row">
+                    <div class="view-segmented" role="group" aria-label="Board card visibility">
+                        <button id="btnViewAll" type="button" class="view-toggle-btn view-active">All Cards</button>
+                        <button id="btnViewActive" type="button" class="view-toggle-btn">Active Only</button>
+                    </div>
 
-                    <span class="filter-sep" aria-hidden="true">|</span>
+                    <div class="sort-controls-wrap">
+                        <svg class="ico sort-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="m21 8-4-4-4 4"/><path d="M17 4v16"/></svg>
+                        <select id="sortKey" class="arena-select" title="Sort cards by" aria-label="Sort cards by">
+                            <option value="default">Default Order</option>
+                            <option value="name">Name (A–Z)</option>
+                            <option value="elixir">Elixir Cost</option>
+                            <option value="rarity">Rarity</option>
+                            <option value="type">Card Type</option>
+                        </select>
+                        <button id="btnSortDir" type="button" class="sort-dir-btn"
+                            title="Toggle ascending / descending">↑ Asc</button>
+                    </div>
 
-                    <span class="filter-group-label">⇅ Sort by</span>
-                    <select id="sortKey" class="cost-select" title="Sort cards by..." aria-label="Sort cards by">
-                        <option value="default">Default</option>
-                        <option value="name">Name A–Z</option>
-                        <option value="elixir">💧 Elixir</option>
-                        <option value="rarity">⭐ Rarity</option>
-                        <option value="type">🗡️ Type</option>
-                    </select>
-                    <button id="btnSortDir" type="button" class="filter-btn sort-dir-btn"
-                        title="Toggle ascending / descending">↑ Asc</button>
-
-                    <span id="activeCardCount" class="active-count-pill">— active</span>
+                    <span id="activeCardCount" class="active-count-pill">121 / 121 active</span>
                 </div>
 
             </div>
-        </div>
+        </section>
 
-        <!-- Card Board -->
+        <!-- Card Grid -->
         <main class="container-spaced board-main">
             <div id="cardBoard" class="card-grid"></div>
         </main>
@@ -318,21 +252,25 @@
                 <span id="railSecretLabel" class="rail-label">Your Card</span>
 
                 <div class="secret-slot-wrap">
-                    <div id="secretSlot" class="secret-slot">
-                        <span class="secret-icon">?</span>
-                    </div>
+                    <div id="secretSlot" class="secret-slot"></div>
                     <button id="btnHoldView" type="button" class="reveal-mini-btn"
-                        title="Hold to peek at your card" aria-label="Hold to peek at your secret card">👁</button>
+                        title="Hold to peek at your card" aria-label="Hold to peek at your secret card">
+                        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
                 </div>
 
-                <div class="rail-divider" aria-hidden="true"></div>
-
-                <button id="btnGuess" type="button" class="btn-cr btn-gold">🎯 Guess (+1)</button>
-                <button id="btnGiveUp" type="button" class="btn-giveup hidden">🏳️ Reveal Card</button>
+                <button id="btnGuess" type="button" class="btn-arcade btn-gold rail-guess-btn">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+                    <span id="btnGuessText">Guess Card (+1)</span>
+                </button>
+                <button id="btnGiveUp" type="button" class="btn-giveup hidden">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                    <span>Reveal Card</span>
+                </button>
             </div>
 
             <div class="q-log-panel">
-                <div class="q-log-panel-title">📋 Questions Asked</div>
+                <div class="q-log-panel-title">Question Log</div>
                 <div id="questionLog" class="q-log-list"></div>
             </div>
         </aside>
@@ -341,42 +279,42 @@
     <!-- ═══════ PASS DEVICE SCREEN ═══════ -->
     <div id="passDeviceScreen" class="screen hidden pass-screen">
         <div class="pass-screen-inner">
-            <div class="pass-screen-icon" id="passIcon" aria-hidden="true">📱</div>
-            <h1 class="pass-screen-heading">Hand the device to</h1>
+            <div class="pass-screen-icon" id="passIcon" aria-hidden="true"></div>
+            <p class="pass-screen-heading">Hand the device to</p>
             <div class="pass-screen-player" id="passPlayerName">Player 2</div>
-            <p class="pass-screen-sub" id="passSub">Player 1 — look away now 👀</p>
+            <p class="pass-screen-sub" id="passSub">Player 1 — look away now</p>
 
             <div class="pass-screen-divider"></div>
 
             <p class="pass-screen-cta-label">When <span id="passReadyName">Player 2</span> has the device:</p>
-            <button id="btnPassReady" type="button" class="pass-screen-btn">
-                <span id="passReadyBtnText">▶ I’m Player 2 — Start My Turn</span>
+            <button id="btnPassReady" type="button" class="btn-arcade btn-gold pass-screen-btn">
+                <span id="passReadyBtnText">I’m Player 2 — Start My Turn</span>
             </button>
         </div>
     </div>
 
     <!-- ═══════ RESULTS SCREEN ═══════ -->
-    <div id="resultsScreen" class="screen hidden min-h-screen flex items-center justify-center p-4">
-        <div class="modal-content animate-in results-modal">
-            <div class="results-emblem" aria-hidden="true">⚔️</div>
-            <h2 id="resultVerdict" class="results-verdict text-2xl font-black uppercase">Results</h2>
+    <div id="resultsScreen" class="screen hidden results-screen">
+        <div class="arena-modal animate-in results-modal">
+            <div class="results-emblem" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/></svg>
+            </div>
+            <h2 id="resultVerdict" class="results-verdict">Results</h2>
 
-            <!-- 2-Player Score Row -->
             <div id="resultsScoresVersus" class="results-scores-versus">
                 <div class="results-score-col">
                     <div class="results-player-tag p1">Player 1</div>
                     <div class="results-score-num" id="resultScoreP1">0</div>
-                    <div class="results-score-unit">questions</div>
+                    <div class="results-score-unit" id="resultScoreP1Unit">questions</div>
                 </div>
-                <div class="results-vs">vs</div>
+                <div class="results-vs">VS</div>
                 <div class="results-score-col">
                     <div class="results-player-tag p2">Player 2</div>
                     <div class="results-score-num" id="resultScoreP2">0</div>
-                    <div class="results-score-unit">questions</div>
+                    <div class="results-score-unit" id="resultScoreP2Unit">questions</div>
                 </div>
             </div>
 
-            <!-- Solo Score Row -->
             <div id="resultsScoresSolo" class="results-scores-solo hidden">
                 <div class="results-solo-metric">
                     <div class="results-player-tag p1">Questions</div>
@@ -394,23 +332,20 @@
 
             <p id="resultsSubtitle" class="results-subtitle">Lower score wins — fewer questions = sharper detective!</p>
 
-            <!-- Secret Card Reveal -->
             <div id="resultsSecretReveal" class="results-secret-reveal"></div>
 
-            <!-- Progression Graph -->
             <div class="progression-graph-wrap">
-                <div class="progression-graph-title">📈 Card Elimination Progression</div>
-                <div class="progression-graph-sub">Active cards remaining after each question — lower = faster deduction</div>
+                <div class="progression-graph-title">Elimination Progression</div>
+                <div class="progression-graph-sub">Active cards remaining after each question</div>
                 <canvas id="progressionCanvas" class="progression-canvas"></canvas>
             </div>
 
-            <!-- Detailed Stats -->
             <div class="stats-wrap">
-                <div class="stats-title">🔬 Detailed Stats</div>
+                <div class="stats-title">Match Breakdown</div>
                 <table class="stats-table">
                     <thead>
                         <tr>
-                            <th class="stats-label-col"></th>
+                            <th class="stats-label-col">Metric</th>
                             <th id="statsP1Header" class="stats-p1-col">P1</th>
                             <th id="statsP2Header" class="stats-p2-col">P2</th>
                         </tr>
@@ -420,23 +355,23 @@
             </div>
 
             <div class="results-actions">
-                <button id="btnPlayAgain" type="button" class="btn-cr btn-gold results-action-btn">🔄 Play Again</button>
-                <button id="btnBackToMenu" type="button" class="btn-cr btn-outline results-action-btn">🏠 Menu</button>
+                <button id="btnPlayAgain" type="button" class="btn-arcade btn-gold results-action-btn">Play Again</button>
+                <button id="btnBackToMenu" type="button" class="btn-arcade btn-outline results-action-btn">Main Menu</button>
             </div>
         </div>
     </div>
 
     <!-- ═══════ GUESS MODAL ═══════ -->
     <div id="guessModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="guessModalTitle">
-        <div class="modal-content">
-            <h2 id="guessModalTitle" class="guess-modal-title">🎯 Make Your Guess!</h2>
+        <div class="arena-modal guess-modal-card">
+            <h2 id="guessModalTitle" class="guess-modal-title">Make Your Guess</h2>
             <p id="guessPrompt" class="guess-modal-prompt"></p>
             <input id="guessInput" type="text" class="guess-input" placeholder="Type the card name..."
                 autocomplete="off" aria-label="Card name guess" aria-autocomplete="list" aria-controls="guessSuggestions">
             <div id="guessSuggestions" class="guess-suggestions" role="listbox" aria-label="Card suggestions"></div>
             <div class="guess-modal-actions">
-                <button id="btnGuessConfirm" type="button" class="btn-cr btn-gold guess-action-btn">Confirm Guess</button>
-                <button id="btnGuessCancel" type="button" class="btn-cr btn-outline guess-action-btn">Cancel</button>
+                <button id="btnGuessConfirm" type="button" class="btn-arcade btn-gold guess-action-btn">Confirm Guess</button>
+                <button id="btnGuessCancel" type="button" class="btn-arcade btn-outline guess-action-btn">Cancel</button>
             </div>
         </div>
     </div>
@@ -447,6 +382,8 @@
     <script src="js/config-filters.js"></script>
     <script src="js/cards-annotations.js"></script>
     <script src="js/cards.js"></script>
+    <script src="js/icons.js"></script>
+    <script src="js/sound.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/state.js"></script>
     <script src="js/filters.js"></script>
